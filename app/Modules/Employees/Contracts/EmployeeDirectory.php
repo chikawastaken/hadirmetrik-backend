@@ -22,6 +22,11 @@ interface EmployeeDirectory
     public function findActiveByIds(array $ids): array;
 
     /**
+     * @return list<EmployeeSummary>
+     */
+    public function activeEmployees(): array;
+
+    /**
      * @return list<int>
      */
     public function activeEmployeeIdsInDivision(int $divisionId): array;

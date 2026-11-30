@@ -62,6 +62,17 @@ final class EloquentEmployeeDirectory implements EmployeeDirectory
             ->all();
     }
 
+    public function activeEmployees(): array
+    {
+        return Employee::query()
+            ->with(['division', 'manager'])
+            ->where('employment_status', '!=', 'terminated')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Employee $employee): EmployeeSummary => $this->toSummary($employee))
+            ->all();
+    }
+
     private function toSummary(Employee $employee): EmployeeSummary
     {
         return new EmployeeSummary(
@@ -76,6 +87,7 @@ final class EloquentEmployeeDirectory implements EmployeeDirectory
             $employee->employment_status,
             $employee->face_registered_at?->toIso8601String(),
             $employee->manager?->user_id,
+            $employee->user_id,
         );
     }
 }

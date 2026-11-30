@@ -3,6 +3,8 @@
 namespace App\Modules\Leave;
 
 use App\Modules\Leave\Application\Support\LeaveAccess;
+use App\Modules\Leave\Contracts\ApprovedOvertimeDirectory;
+use App\Modules\Leave\Infrastructure\Services\EloquentApprovedOvertimeDirectory;
 use Illuminate\Support\ServiceProvider;
 
 class LeaveServiceProvider extends ServiceProvider
@@ -10,5 +12,6 @@ class LeaveServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(LeaveAccess::class, LeaveAccess::class);
+        $this->app->bind(ApprovedOvertimeDirectory::class, EloquentApprovedOvertimeDirectory::class);
     }
 }

@@ -4,6 +4,7 @@ namespace Tests\Support;
 
 use App\Modules\Employees\Infrastructure\Models\Division;
 use App\Modules\Employees\Infrastructure\Models\Employee;
+use App\Modules\Employees\Infrastructure\Models\EmployeeCompensation;
 use App\Modules\Employees\Infrastructure\Models\Shift;
 use App\Modules\Employees\Infrastructure\Models\WorkLocation;
 use App\Modules\Identity\Infrastructure\Models\User;
@@ -70,6 +71,18 @@ trait CreatesEmployeeData
             'full_name' => 'Karyawan '.Str::random(4),
             'work_email' => Str::lower(Str::random(10)).'@hadirmetrik.local',
             'employment_status' => 'active',
+        ], $attributes));
+    }
+
+    protected function makeCompensation(Employee $employee, array $attributes = []): EmployeeCompensation
+    {
+        return EmployeeCompensation::create(array_merge([
+            'employee_id' => $employee->id,
+            'currency' => 'IDR',
+            'base_salary' => 5000000,
+            'transport_allowance' => 400000,
+            'meal_allowance' => 550000,
+            'effective_from' => '2026-01-01',
         ], $attributes));
     }
 }

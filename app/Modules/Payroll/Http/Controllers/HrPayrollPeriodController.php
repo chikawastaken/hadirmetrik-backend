@@ -3,7 +3,10 @@
 namespace App\Modules\Payroll\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Payroll\Application\Exceptions\PeriodNotFound;
+use App\Modules\Payroll\Application\GenerateStatements\GenerateStatements;
 use App\Modules\Payroll\Http\Presenters\PayrollPeriodPresenter;
+use App\Modules\Payroll\Http\Presenters\SalaryStatementPresenter;
 use App\Modules\Payroll\Infrastructure\Models\PayrollPeriod;
 use App\Modules\Payroll\Infrastructure\Models\SalaryStatement;
 use App\Shared\Http\ApiResponse;
@@ -13,6 +16,8 @@ final class HrPayrollPeriodController extends Controller
 {
     public function __construct(
         private readonly PayrollPeriodPresenter $presenter,
+        private readonly SalaryStatementPresenter $statementPresenter,
+        private readonly GenerateStatements $generateStatements,
     ) {}
 
     public function index(): ApiResponse
@@ -57,5 +62,46 @@ final class HrPayrollPeriodController extends Controller
             'Periode penggajian dibuat.',
             201,
         );
+    }
+
+    public function generate(Request $request, int $id): ApiResponse
+    {
+        $period = $this->findPeriod($id);
+        $result = $this->generateStatements->execute($period, (int) $request->user()->getAuthIdentifier());
+
+        return ApiResponse::success([
+            'generated' => $result['generated'],
+            'skipped_without_compensation' => $result['skipped_without_compensation'],
+            'period' => $this->presenter->period($period->fresh()),
+        ], 'Draft slip gaji dibuat.');
+    }
+
+    public function statements(int $id): ApiResponse
+    {
+        $period = $this->findPeriod($id);
+
+        $statements = $period->statements()
+            ->with('period')
+            ->orderBy('id')
+            ->get();
+
+        return ApiResponse::success([
+            'period' => $this->presenter->period($period),
+            'statements' => $statements
+                ->map(fn (SalaryStatement $statement): array => $this->statementPresenter->summary($statement))
+                ->values()
+                ->all(),
+        ]);
+    }
+
+    private function findPeriod(int $id): PayrollPeriod
+    {
+        $period = PayrollPeriod::query()->find($id);
+
+        if ($period === null) {
+            throw new PeriodNotFound;
+        }
+
+        return $period;
     }
 }
