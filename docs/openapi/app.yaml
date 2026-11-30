@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: HadirMetrik API — App (Auth, Tasks, Leave, HR, Notifications)
+  title: HadirMetrik API — App (Auth, Tasks, Leave, HR, Payroll, Notifications)
   license:
     name: Proprietary
     identifier: LicenseRef-Proprietary
@@ -19,15 +19,17 @@ info:
     - Error dari framework (401, 403, 404, 405, 422, 429) juga memakai envelope
       error di atas; lihat `bootstrap/app.php`.
 
-    File ini adalah sumber kebenaran kontrak auth. Perubahan pada
-    `routes/api/v1/auth.php` harus disertai pembaruan file ini.
-  version: 0.4.0
+    File ini adalah kontrak gabungan aplikasi. `auth.yaml` tetap menjadi
+    kontrak auth minimum; perubahan route harus disertai pembaruan file ini.
+  version: 0.5.0
 
 tags:
   - name: System
     description: Health check dan diagnostik service.
   - name: Auth
     description: Registrasi, login, profil, dan logout karyawan.
+  - name: Payroll
+    description: Periode penggajian, slip gaji, approval, dan publikasi.
 
 servers:
   - url: http://localhost:8000
@@ -1063,6 +1065,212 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/LeaveDetailResponse'}
 
+  /api/v1/salary-statements:
+    get:
+      summary: Daftar slip gaji published milik karyawan
+      tags: [Payroll]
+      operationId: listMySalaryStatements
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Slip gaji yang sudah dipublikasikan
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SalaryStatementListResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/v1/salary-statements/{id}:
+    get:
+      summary: Detail slip gaji milik sendiri
+      tags: [Payroll]
+      operationId: getMySalaryStatement
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer}
+      responses:
+        '200':
+          description: Detail slip gaji
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SalaryStatementDetailResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Unauthorized'}
+
+  /api/v1/hr/payroll-periods:
+    get:
+      summary: Daftar periode penggajian (HR)
+      tags: [Payroll]
+      operationId: listPayrollPeriods
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Daftar periode
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PayrollPeriodListResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      summary: Buat periode penggajian (HR)
+      tags: [Payroll]
+      operationId: createPayrollPeriod
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreatePayrollPeriodRequest'}
+      responses:
+        '201':
+          description: Periode dibuat
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PayrollPeriodResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/Unauthorized'}
+  /api/v1/hr/payroll-periods/{id}/generate:
+    post:
+      summary: Generate draft slip gaji dari kompensasi dan lembur approved (HR)
+      tags: [Payroll]
+      operationId: generatePayrollStatements
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer}
+      responses:
+        '200':
+          description: Draft slip dibuat
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PayrollGenerateResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Unauthorized'}
+  /api/v1/hr/payroll-periods/{id}/statements:
+    get:
+      summary: Daftar slip gaji dalam periode (HR)
+      tags: [Payroll]
+      operationId: listPayrollStatements
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer}
+      responses:
+        '200':
+          description: Daftar slip dan periode
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PayrollStatementsResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Unauthorized'}
+  /api/v1/hr/payroll-periods/{id}/approve:
+    post:
+      summary: Setujui periode setelah semua slip ditinjau (HR)
+      tags: [Payroll]
+      operationId: approvePayrollPeriod
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer}
+      responses:
+        '200':
+          description: Periode disetujui
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PayrollPeriodResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Unauthorized'}
+  /api/v1/hr/payroll-periods/{id}/publish:
+    post:
+      summary: Publikasikan periode secara idempoten (HR)
+      tags: [Payroll]
+      operationId: publishPayrollPeriod
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer}
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: UUID unik per aksi publikasi; replay dengan key sama mengembalikan hasil yang sama tanpa duplikasi.
+          schema: {type: string, format: uuid}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                confirm: {type: boolean, default: true}
+      responses:
+        '200':
+          description: Periode dipublikasikan atau replay idempoten
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PayrollPublishResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/Unauthorized'}
+  /api/v1/hr/salary-statements/{id}/review:
+    post:
+      summary: Tandai slip gaji ditinjau (HR)
+      tags: [Payroll]
+      operationId: reviewSalaryStatement
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer}
+      responses:
+        '200':
+          description: Slip ditandai ditinjau
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SalaryStatementDetailResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Unauthorized'}
+  /api/v1/hr/salary-statements/{id}/adjustments:
+    post:
+      summary: Tambah komponen manual pada slip draft (HR)
+      tags: [Payroll]
+      operationId: addSalaryAdjustment
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SalaryAdjustmentRequest'}
+      responses:
+        '200':
+          description: Komponen ditambahkan dan total dihitung ulang
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SalaryStatementDetailResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/Unauthorized'}
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1996,3 +2204,170 @@ components:
           type: [object, array, "null"]
           description: Detail validasi/kegagalan (opsional). Umumnya map field → daftar pesan.
 # Task 5: /me/profile GET/PATCH documented — updated 2026-11-23
+
+    PayrollPeriod:
+      type: object
+      properties:
+        id: {type: integer}
+        period: {type: string, example: '2026-10'}
+        starts_on: {type: string, format: date}
+        ends_on: {type: string, format: date}
+        pay_date: {type: string, format: date}
+        status: {type: string, enum: [draft, reviewed, approved, published]}
+        approved_at: {type: [string, "null"], format: date-time}
+        published_at: {type: [string, "null"], format: date-time}
+        statement_count: {type: integer}
+    PayrollPeriodResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success: {type: boolean, example: true}
+        message: {type: [string, "null"]}
+        data:
+          type: object
+          properties:
+            period: {$ref: '#/components/schemas/PayrollPeriod'}
+    PayrollPeriodListResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success: {type: boolean, example: true}
+        data:
+          type: object
+          properties:
+            periods:
+              type: array
+              items: {$ref: '#/components/schemas/PayrollPeriod'}
+    CreatePayrollPeriodRequest:
+      type: object
+      required: [period, starts_on, ends_on]
+      properties:
+        period: {type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: '2026-10'}
+        starts_on: {type: string, format: date}
+        ends_on: {type: string, format: date}
+        pay_date:
+          type: string
+          format: date
+          description: Default tanggal 25 bulan periode (disesuaikan panjang bulan).
+    SalaryEmployeeBlock:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        employee_number: {type: string}
+        division: {type: [string, "null"]}
+    SalaryComponent:
+      type: object
+      properties:
+        id: {type: integer}
+        kind: {type: string, enum: [earning, deduction]}
+        code: {type: string}
+        label: {type: string}
+        explanation: {type: [string, "null"]}
+        quantity: {type: [string, "null"], description: Desimal 2 angka sebagai string.}
+        rate: {type: [string, "null"], description: Nominal 2 angka sebagai string.}
+        amount: {type: string, description: Nominal 2 angka sebagai string.}
+        source: {type: string, enum: [compensation, attendance, request, manual]}
+        source_ref: {type: [string, "null"]}
+        sort_order: {type: integer}
+    SalaryStatementSummary:
+      type: object
+      properties:
+        id: {type: integer}
+        period: {type: [string, "null"], example: '2026-10'}
+        pay_date: {type: [string, "null"], format: date}
+        employee: {$ref: '#/components/schemas/SalaryEmployeeBlock'}
+        status: {type: string, enum: [draft, reviewed, published, superseded, cancelled]}
+        currency: {type: string, example: IDR}
+        version: {type: integer}
+        total_earnings: {type: string, description: Nominal 2 angka sebagai string.}
+        total_deductions: {type: string, description: Nominal 2 angka sebagai string.}
+        net_salary: {type: string, description: Nominal 2 angka sebagai string.}
+        flags:
+          type: array
+          items: {type: string}
+          example: [manual_adjustment]
+        reviewed_at: {type: [string, "null"], format: date-time}
+        published_at: {type: [string, "null"], format: date-time}
+    SalaryStatementDetail:
+      allOf:
+        - $ref: '#/components/schemas/SalaryStatementSummary'
+        - type: object
+          properties:
+            earnings:
+              type: array
+              items: {$ref: '#/components/schemas/SalaryComponent'}
+            deductions:
+              type: array
+              items: {$ref: '#/components/schemas/SalaryComponent'}
+    SalaryStatementListResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success: {type: boolean, example: true}
+        data:
+          type: object
+          properties:
+            statements:
+              type: array
+              items: {$ref: '#/components/schemas/SalaryStatementSummary'}
+    SalaryStatementDetailResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success: {type: boolean, example: true}
+        message: {type: [string, "null"]}
+        data:
+          type: object
+          properties:
+            statement: {$ref: '#/components/schemas/SalaryStatementDetail'}
+    PayrollGenerateResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success: {type: boolean, example: true}
+        message: {type: [string, "null"]}
+        data:
+          type: object
+          properties:
+            generated: {type: integer}
+            skipped_without_compensation: {type: integer}
+            period: {$ref: '#/components/schemas/PayrollPeriod'}
+    PayrollStatementsResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success: {type: boolean, example: true}
+        data:
+          type: object
+          properties:
+            period: {$ref: '#/components/schemas/PayrollPeriod'}
+            statements:
+              type: array
+              items: {$ref: '#/components/schemas/SalaryStatementSummary'}
+    PayrollPublishResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success: {type: boolean, example: true}
+        message: {type: [string, "null"]}
+        data:
+          type: object
+          properties:
+            period: {type: string, example: '2026-10'}
+            status: {type: string, enum: [draft, reviewed, approved, published]}
+            published_at: {type: [string, "null"], format: date-time}
+            statement_count: {type: integer}
+            notifications_queued: {type: integer}
+            replayed: {type: boolean}
+    SalaryAdjustmentRequest:
+      type: object
+      required: [kind, label, amount, explanation]
+      properties:
+        kind: {type: string, enum: [earning, deduction]}
+        label: {type: string, maxLength: 100}
+        amount: {type: number, exclusiveMinimum: 0}
+        explanation:
+          type: string
+          minLength: 3
+          description: Wajib; menjelaskan asal penyesuaian (misalnya "2 × Rp 25.000").

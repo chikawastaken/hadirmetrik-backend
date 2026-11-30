@@ -7,4 +7,11 @@ return [
         'max_izin_per_month' => (int) env('LEAVE_MAX_IZIN_PER_MONTH', 2),
         'max_special_days' => (int) env('LEAVE_MAX_SPECIAL_DAYS', 3),
     ],
+
+    'payroll' => [
+        // Organisation defaults from docs/architecture.md §6.4 and §18.
+        'pay_date_day' => (int) env('PAYROLL_PAY_DATE_DAY', 25),
+        'overtime_hourly_rate' => (float) env('PAYROLL_OVERTIME_HOURLY_RATE', 40000),
+        'overtime_flag_hours' => (float) env('PAYROLL_OVERTIME_FLAG_HOURS', 20),
+    ],
 ];
