@@ -1,10 +1,15 @@
 # HadirMetrik — Milestone & Implementation Roadmap
 
-**Versi:** 1.5
-**Terakhir diperbarui:** 2026-11-21
-**Status:** Phase 1–3 MVP, Phase 4 backend + offline sync, dan Phase 5 backend selesai; M1 Flutter, konektivitas jaringan lokal, dan deep link undangan selesai; integrasi Flutter M5 menjadi slice berikutnya
-**Prioritas saat ini:** Integrasi Flutter Phase 7 (transparansi gaji) dan Phase 8 (dashboard HR). Notifikasi in-app sudah selesai.
+**Versi:** 1.6
+**Terakhir diperbarui:** 2026-11-30
+**Status:** Phase 1–3 MVP, Phase 4 backend + offline sync, Phase 5 backend, Phase 6 backend + Flutter, dan Phase 7 backend selesai; M1 Flutter, konektivitas jaringan lokal, dan deep link undangan selesai; layar slip gaji Flutter menjadi slice berikutnya
+**Prioritas saat ini:** Integrasi Flutter Phase 7 (transparansi gaji) dan Phase 8 (dashboard HR). Backend payroll dan notifikasi in-app sudah selesai.
 **Arsitektur:** Flutter mobile + Laravel modular monolith + PostgreSQL; face-recognition service terpisah hanya jika diperlukan.
+
+### Status terbaru — 2026-11-30
+
+- **Backend payroll Phase 7** selesai: periode, generate draft, review, approval, publikasi idempoten, penyesuaian manual, audit, dan notifikasi in-app. Kontrak ada di `docs/openapi/app.yaml`.
+- **Batas yang disengaja:** potongan keterlambatan otomatis, PDF slip, endpoint supersede, dan layar slip Flutter belum dikerjakan.
 
 ### Status terbaru — 2026-11-21
 
@@ -448,15 +453,33 @@ Pengajuan dapat dilacak dari submit hingga keputusan; request ganda dan keputusa
 
 ## 10. Phase 7 — M7: Transparansi Gaji
 
+### Status backend — 2026-11-30
+
+Slice backend pertama selesai:
+
+- Periode penggajian (`draft` → `approved` → `published`) dengan generate draft dari kompensasi aktif dan lembur `approved`.
+- Slip gaji beku dengan komponen earning/deduction, total dihitung server, dan publikasi idempoten memakai `Idempotency-Key`.
+- Karyawan hanya dapat membaca slip `published` miliknya sendiri.
+- HR dapat meninjau slip, menyetujui periode, dan menambah penyesuaian manual yang wajib berisi penjelasan.
+- Publikasi menulis `salary_publication_events`, audit `salary.published`, dan notifikasi in-app kategori `gaji`.
+- Kontrak didokumentasikan di `docs/openapi/app.yaml`.
+
+Batas slice ini (jangan diklaim selesai):
+
+- Potongan keterlambatan/absen otomatis belum dihitung; HR memakai penyesuaian manual.
+- PDF/signed URL slip belum ada.
+- Endpoint supersede versi slip belum ada.
+- Layar slip gaji Flutter belum dibuat.
+
 ### Keputusan wajib lebih dulu
 Tetapkan apakah HadirMetrik hanya menampilkan slip gaji final dari HR/payroll atau juga menghitung payroll. Rekomendasi baseline: mulai dari **menampilkan data gaji final yang sudah divalidasi**, bukan membangun mesin payroll penuh sebelum aturan penggajian jelas.
 
 ### Pekerjaan
-- [ ] Model periode dan salary statement.
-- [ ] Rincian gaji pokok, tunjangan, lembur, potongan, dan gaji bersih.
-- [ ] Import/input data dan publikasi oleh role payroll yang berwenang.
-- [ ] Riwayat periode dan tampilan/download slip jika diperlukan.
-- [ ] Uji authorization agar karyawan hanya dapat melihat gajinya sendiri.
+- [x] Model periode dan salary statement.
+- [x] Rincian gaji pokok, tunjangan, lembur, potongan, dan gaji bersih.
+- [x] Import/input data dan publikasi oleh role payroll yang berwenang.
+- [ ] Riwayat periode dan tampilan/download slip jika diperlukan (Flutter + PDF).
+- [x] Uji authorization agar karyawan hanya dapat melihat gajinya sendiri.
 
 ### Definition of Done
 Nilai bersumber dari data payroll yang disetujui; komponen dihitung/disimpan dengan tipe numerik yang tepat; akses lintas karyawan ditolak; perubahan publikasi tercatat.
