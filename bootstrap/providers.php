@@ -5,6 +5,7 @@ use App\Modules\Employees\EmployeesServiceProvider;
 use App\Modules\Identity\IdentityServiceProvider;
 use App\Modules\Leave\LeaveServiceProvider;
 use App\Modules\Notification\NotificationServiceProvider;
+use App\Modules\Payroll\PayrollServiceProvider;
 use App\Modules\Tasks\TasksServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Shared\Providers\SharedServiceProvider;
@@ -18,4 +19,5 @@ return [
     TasksServiceProvider::class,
     LeaveServiceProvider::class,
     NotificationServiceProvider::class,
+    PayrollServiceProvider::class,
 ];

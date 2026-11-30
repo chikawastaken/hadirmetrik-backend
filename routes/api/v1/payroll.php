@@ -1,0 +1,9 @@
+<?php
+
+use App\Modules\Payroll\Http\Controllers\HrPayrollPeriodController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth:sanctum', 'password.changed', 'hr.role'])->prefix('hr')->group(function (): void {
+    Route::get('payroll-periods', [HrPayrollPeriodController::class, 'index']);
+    Route::post('payroll-periods', [HrPayrollPeriodController::class, 'store']);
+});
