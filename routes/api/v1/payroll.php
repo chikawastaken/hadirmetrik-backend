@@ -2,6 +2,7 @@
 
 use App\Modules\Payroll\Http\Controllers\EmployeeSalaryStatementController;
 use App\Modules\Payroll\Http\Controllers\HrPayrollPeriodController;
+use App\Modules\Payroll\Http\Controllers\HrSalaryStatementController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'password.changed'])->group(function (): void {
@@ -14,4 +15,6 @@ Route::middleware(['auth:sanctum', 'password.changed', 'hr.role'])->prefix('hr')
     Route::post('payroll-periods', [HrPayrollPeriodController::class, 'store']);
     Route::post('payroll-periods/{id}/generate', [HrPayrollPeriodController::class, 'generate'])->whereNumber('id');
     Route::get('payroll-periods/{id}/statements', [HrPayrollPeriodController::class, 'statements'])->whereNumber('id');
+    Route::post('payroll-periods/{id}/approve', [HrPayrollPeriodController::class, 'approve'])->whereNumber('id');
+    Route::post('salary-statements/{id}/review', [HrSalaryStatementController::class, 'review'])->whereNumber('id');
 });

@@ -3,6 +3,7 @@
 namespace App\Modules\Payroll\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Payroll\Application\ApprovePeriod\ApprovePayrollPeriod;
 use App\Modules\Payroll\Application\Exceptions\PeriodNotFound;
 use App\Modules\Payroll\Application\GenerateStatements\GenerateStatements;
 use App\Modules\Payroll\Http\Presenters\PayrollPeriodPresenter;
@@ -18,6 +19,7 @@ final class HrPayrollPeriodController extends Controller
         private readonly PayrollPeriodPresenter $presenter,
         private readonly SalaryStatementPresenter $statementPresenter,
         private readonly GenerateStatements $generateStatements,
+        private readonly ApprovePayrollPeriod $approvePeriod,
     ) {}
 
     public function index(): ApiResponse
@@ -92,6 +94,16 @@ final class HrPayrollPeriodController extends Controller
                 ->values()
                 ->all(),
         ]);
+    }
+
+    public function approve(Request $request, int $id): ApiResponse
+    {
+        $period = $this->approvePeriod->execute($id, (int) $request->user()->getAuthIdentifier());
+
+        return ApiResponse::success(
+            ['period' => $this->presenter->period($period)],
+            'Periode penggajian disetujui.',
+        );
     }
 
     private function findPeriod(int $id): PayrollPeriod
