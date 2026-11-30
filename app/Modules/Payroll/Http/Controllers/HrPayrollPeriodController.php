@@ -6,12 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Modules\Payroll\Application\ApprovePeriod\ApprovePayrollPeriod;
 use App\Modules\Payroll\Application\Exceptions\PeriodNotFound;
 use App\Modules\Payroll\Application\GenerateStatements\GenerateStatements;
+use App\Modules\Payroll\Application\PublishPeriod\PublishPayrollPeriod;
 use App\Modules\Payroll\Http\Presenters\PayrollPeriodPresenter;
 use App\Modules\Payroll\Http\Presenters\SalaryStatementPresenter;
 use App\Modules\Payroll\Infrastructure\Models\PayrollPeriod;
 use App\Modules\Payroll\Infrastructure\Models\SalaryStatement;
 use App\Shared\Http\ApiResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 final class HrPayrollPeriodController extends Controller
 {
@@ -20,6 +23,7 @@ final class HrPayrollPeriodController extends Controller
         private readonly SalaryStatementPresenter $statementPresenter,
         private readonly GenerateStatements $generateStatements,
         private readonly ApprovePayrollPeriod $approvePeriod,
+        private readonly PublishPayrollPeriod $publishPeriod,
     ) {}
 
     public function index(): ApiResponse
@@ -104,6 +108,34 @@ final class HrPayrollPeriodController extends Controller
             ['period' => $this->presenter->period($period)],
             'Periode penggajian disetujui.',
         );
+    }
+
+    public function publish(Request $request, int $id): ApiResponse
+    {
+        $key = (string) $request->header('Idempotency-Key', '');
+
+        if ($key === '' || ! Str::isUuid($key)) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => ['Header Idempotency-Key wajib berisi UUID.'],
+            ]);
+        }
+
+        $request->validate(['confirm' => ['sometimes', 'boolean']]);
+
+        $result = $this->publishPeriod->execute(
+            $id,
+            (int) $request->user()->getAuthIdentifier(),
+            $key,
+        );
+
+        return ApiResponse::success([
+            'period' => $result['period']->period,
+            'status' => $result['period']->status,
+            'published_at' => $result['period']->published_at?->toIso8601String(),
+            'statement_count' => $result['statement_count'],
+            'notifications_queued' => $result['notifications_queued'],
+            'replayed' => $result['replayed'],
+        ], $result['replayed'] ? 'Publikasi sudah pernah diproses.' : 'Slip gaji dipublikasikan.');
     }
 
     private function findPeriod(int $id): PayrollPeriod
