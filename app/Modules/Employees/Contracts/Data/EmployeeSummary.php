@@ -17,5 +17,6 @@ final readonly class EmployeeSummary
         public ?string $faceRegisteredAt = null,
         public ?int $managerUserId = null,
         public ?int $userId = null,
+        public ?string $employmentStart = null,
     ) {}
 }

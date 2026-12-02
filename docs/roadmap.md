@@ -1,10 +1,16 @@
 # HadirMetrik — Milestone & Implementation Roadmap
 
-**Versi:** 1.6
-**Terakhir diperbarui:** 2026-11-30
-**Status:** Phase 1–3 MVP, Phase 4 backend + offline sync, Phase 5 backend, Phase 6 backend + Flutter, dan Phase 7 backend selesai; M1 Flutter, konektivitas jaringan lokal, dan deep link undangan selesai; layar slip gaji Flutter menjadi slice berikutnya
-**Prioritas saat ini:** Integrasi Flutter Phase 7 (transparansi gaji) dan Phase 8 (dashboard HR). Backend payroll, notifikasi in-app, dan slice M3 koreksi presensi sudah di `main`.
+**Versi:** 1.7
+**Terakhir diperbarui:** 2026-12-02
+**Status:** Phase 1–3 MVP, Phase 4 backend + offline sync, Phase 5 backend, Phase 6 backend + Flutter, dan Phase 7 backend selesai; M1 Flutter, konektivitas jaringan lokal, dan deep link undangan selesai; layar slip Flutter sudah ada dan tombol unduh PDF menjadi slice berikutnya
+**Prioritas saat ini:** Phase 8 (dashboard HR) dan tombol unduh PDF slip di Flutter. Backend payroll, PDF slip, supersede, potongan keterlambatan/absen, notifikasi in-app, dan layar slip Flutter sudah di `main`.
 **Arsitektur:** Flutter mobile + Laravel modular monolith + PostgreSQL; face-recognition service terpisah hanya jika diperlukan.
+
+### Status terbaru — 2026-12-02
+
+- **Payroll Phase 7 lengkap:** potongan keterlambatan (Rp 25.000/hari), potongan absen proporsional gaji pokok per hari kerja tanpa clock-in (cuti/izin `approved` dikecualikan), PDF slip bertanda tangan, dan supersede versi slip.
+- **Slice berikutnya:** tombol unduh PDF dan integrasi layar slip di repo Flutter.
+- **Batas yang disengaja:** aturan hari libur nasional/cuti bersama belum masuk perhitungan absen; potongan absen memakai konfigurasi hari kerja Senin–Jumat.
 
 ### Status terbaru — 2026-11-30
 
@@ -476,7 +482,8 @@ Slice backend pertama selesai:
 
 Batas slice ini (jangan diklaim selesai):
 
-- Potongan keterlambatan otomatis sudah dihitung saat generate: Rp 25.000 per hari terlambat lebih dari 5 menit dari jam mulai shift, horizontal dari `clock_records` + shift assignment. Potongan absen belum ada.
+- Potongan keterlambatan otomatis sudah dihitung saat generate: Rp 25.000 per hari terlambat lebih dari 5 menit dari jam mulai shift, horizontal dari `clock_records` + shift assignment.
+- Potongan absen otomatis dihitung proporsional: `gaji pokok ÷ jumlah hari kerja periode` per hari kerja (Senin–Jumat) tanpa clock-in, dengan pengecualian cuti/izin `approved`, hari sebelum tanggal masuk, dan tanggal tanpa shift assignment.
 - PDF slip tersedia lewat URL bertanda tangan berumur 10 menit (`GET /salary-statements/{id}/pdf` → `GET /salary-statements/{id}/pdf/download`).
 - Endpoint supersede tersedia: slip lama menjadi `superseded`, versi baru dibuat `draft`, lalu ditinjau dan dipublikasikan per slip (`POST /hr/salary-statements/{id}/supersede`, `POST /hr/salary-statements/{id}/publish`).
 - Layar slip gaji Flutter dan tombol unduh PDF belum terhubung pada repo Flutter.

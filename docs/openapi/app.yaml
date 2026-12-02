@@ -2366,8 +2366,9 @@ components:
         net_salary: {type: string, description: Nominal 2 angka sebagai string.}
         flags:
           type: array
-          items: {type: string}
-          example: [manual_adjustment]
+          description: Penanda hasil generate. `late_deduction` dan `absence_deduction` menandai potongan otomatis dari presensi; `negative_net_salary` menandai gaji bersih di bawah nol.
+          items: {type: string, enum: [manual_adjustment, late_deduction, absence_deduction, negative_net_salary, overtime_over_20h]}
+          example: [late_deduction, absence_deduction]
         reviewed_at: {type: [string, "null"], format: date-time}
         published_at: {type: [string, "null"], format: date-time}
     SalaryStatementDetail:

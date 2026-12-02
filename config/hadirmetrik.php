@@ -15,5 +15,9 @@ return [
         'overtime_flag_hours' => (float) env('PAYROLL_OVERTIME_FLAG_HOURS', 20),
         'late_penalty_amount' => (float) env('PAYROLL_LATE_PENALTY_AMOUNT', 25000),
         'late_grace_minutes' => (int) env('PAYROLL_LATE_GRACE_MINUTES', 5),
+        'working_days' => array_values(array_filter(array_map(
+            'intval',
+            explode(',', (string) env('PAYROLL_WORKING_DAYS', '1,2,3,4,5')),
+        ))),
     ],
 ];

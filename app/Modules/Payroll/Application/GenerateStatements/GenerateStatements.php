@@ -2,8 +2,9 @@
 
 namespace App\Modules\Payroll\Application\GenerateStatements;
 
-use App\Modules\Audit\Contracts\AuditLogger;
+use App\Modules\Attendance\Contracts\AbsenceDirectory;
 use App\Modules\Attendance\Contracts\LateArrivalDirectory;
+use App\Modules\Audit\Contracts\AuditLogger;
 use App\Modules\Employees\Contracts\EmployeeCompensationDirectory;
 use App\Modules\Employees\Contracts\EmployeeDirectory;
 use App\Modules\Leave\Contracts\ApprovedOvertimeDirectory;
@@ -22,6 +23,7 @@ final class GenerateStatements
         private readonly EmployeeCompensationDirectory $compensations,
         private readonly ApprovedOvertimeDirectory $overtimes,
         private readonly LateArrivalDirectory $lateArrivals,
+        private readonly AbsenceDirectory $absences,
     ) {}
 
     /**
@@ -147,6 +149,35 @@ final class GenerateStatements
                     $statement->addFlag('late_deduction');
                 }
 
+                $absenceDates = $this->absences->absentDatesFor(
+                    $employee->id,
+                    $period->starts_on->toDateString(),
+                    $period->ends_on->toDateString(),
+                );
+
+                $workingDays = $this->workingDaysInPeriod($period);
+
+                if ($absenceDates !== [] && $workingDays > 0 && (float) $compensation->baseSalary > 0) {
+                    $dailyRate = round((float) $compensation->baseSalary / $workingDays, 2);
+                    $absenceCount = count($absenceDates);
+
+                    SalaryComponent::create([
+                        'salary_statement_id' => $statement->id,
+                        'kind' => SalaryComponent::KIND_DEDUCTION,
+                        'code' => 'absence',
+                        'label' => 'Potongan Absen',
+                        'explanation' => sprintf('%d hari × Rp %s', $absenceCount, number_format($dailyRate, 0, ',', '.')),
+                        'quantity' => $absenceCount,
+                        'rate' => $dailyRate,
+                        'amount' => round($absenceCount * $dailyRate, 2),
+                        'source' => SalaryComponent::SOURCE_ATTENDANCE,
+                        'sort_order' => $sort++,
+                    ]);
+
+                    $statement->recalculateTotals();
+                    $statement->addFlag('absence_deduction');
+                }
+
                 if ((float) $statement->net_salary < 0) {
                     $statement->addFlag('negative_net_salary');
                 }
@@ -185,5 +216,23 @@ final class GenerateStatements
             rtrim(rtrim(number_format($overtime->hours, 2, '.', ''), '0'), '.'),
             number_format($rate, 0, '.', ''),
         );
+    }
+
+    private function workingDaysInPeriod(PayrollPeriod $period): int
+    {
+        $workingDays = (array) config('hadirmetrik.payroll.working_days', [1, 2, 3, 4, 5]);
+        $cursor = $period->starts_on->toImmutable();
+        $end = $period->ends_on->toImmutable();
+        $count = 0;
+
+        while ($cursor->lessThanOrEqualTo($end)) {
+            if (in_array($cursor->dayOfWeek, $workingDays, true)) {
+                $count++;
+            }
+
+            $cursor = $cursor->addDay();
+        }
+
+        return $count;
     }
 }
