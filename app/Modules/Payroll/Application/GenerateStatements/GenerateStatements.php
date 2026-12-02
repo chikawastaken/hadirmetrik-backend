@@ -3,6 +3,7 @@
 namespace App\Modules\Payroll\Application\GenerateStatements;
 
 use App\Modules\Audit\Contracts\AuditLogger;
+use App\Modules\Attendance\Contracts\LateArrivalDirectory;
 use App\Modules\Employees\Contracts\EmployeeCompensationDirectory;
 use App\Modules\Employees\Contracts\EmployeeDirectory;
 use App\Modules\Leave\Contracts\ApprovedOvertimeDirectory;
@@ -20,6 +21,7 @@ final class GenerateStatements
         private readonly EmployeeDirectory $employees,
         private readonly EmployeeCompensationDirectory $compensations,
         private readonly ApprovedOvertimeDirectory $overtimes,
+        private readonly LateArrivalDirectory $lateArrivals,
     ) {}
 
     /**
@@ -117,6 +119,37 @@ final class GenerateStatements
                 }
 
                 $statement->recalculateTotals();
+
+                $lateDates = $this->lateArrivals->lateDatesFor(
+                    $employee->id,
+                    $period->starts_on->toDateString(),
+                    $period->ends_on->toDateString(),
+                );
+
+                if ($lateDates !== []) {
+                    $lateRate = (float) config('hadirmetrik.payroll.late_penalty_amount', 25000);
+                    $lateCount = count($lateDates);
+
+                    SalaryComponent::create([
+                        'salary_statement_id' => $statement->id,
+                        'kind' => SalaryComponent::KIND_DEDUCTION,
+                        'code' => 'late_penalty',
+                        'label' => 'Potongan Keterlambatan',
+                        'explanation' => sprintf('%d hari × Rp %s', $lateCount, number_format($lateRate, 0, '.', '')),
+                        'quantity' => $lateCount,
+                        'rate' => $lateRate,
+                        'amount' => round($lateCount * $lateRate, 2),
+                        'source' => SalaryComponent::SOURCE_ATTENDANCE,
+                        'sort_order' => $sort++,
+                    ]);
+
+                    $statement->recalculateTotals();
+                    $statement->addFlag('late_deduction');
+                }
+
+                if ((float) $statement->net_salary < 0) {
+                    $statement->addFlag('negative_net_salary');
+                }
 
                 if ($totalOvertimeHours > $flagHours) {
                     $statement->addFlag('overtime_over_20h');

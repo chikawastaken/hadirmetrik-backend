@@ -13,5 +13,7 @@ return [
         'pay_date_day' => (int) env('PAYROLL_PAY_DATE_DAY', 25),
         'overtime_hourly_rate' => (float) env('PAYROLL_OVERTIME_HOURLY_RATE', 40000),
         'overtime_flag_hours' => (float) env('PAYROLL_OVERTIME_FLAG_HOURS', 20),
+        'late_penalty_amount' => (float) env('PAYROLL_LATE_PENALTY_AMOUNT', 25000),
+        'late_grace_minutes' => (int) env('PAYROLL_LATE_GRACE_MINUTES', 5),
     ],
 ];

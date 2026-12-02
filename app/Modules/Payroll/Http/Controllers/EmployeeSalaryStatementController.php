@@ -9,6 +9,7 @@ use App\Modules\Payroll\Http\Presenters\SalaryStatementPresenter;
 use App\Modules\Payroll\Infrastructure\Models\SalaryStatement;
 use App\Shared\Http\ApiResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 
 final class EmployeeSalaryStatementController extends Controller
 {
@@ -61,5 +62,34 @@ final class EmployeeSalaryStatementController extends Controller
         }
 
         return ApiResponse::success(['statement' => $this->presenter->detail($statement)]);
+    }
+
+    public function pdf(Request $request, int $id): ApiResponse
+    {
+        $employee = $this->employees->findByUserId((int) $request->user()->getAuthIdentifier());
+
+        if ($employee === null) {
+            throw new StatementNotFound;
+        }
+
+        $statement = SalaryStatement::query()
+            ->where('employee_id', $employee->id)
+            ->where('status', SalaryStatement::STATUS_PUBLISHED)
+            ->find($id);
+
+        if ($statement === null) {
+            throw new StatementNotFound;
+        }
+
+        $expiresAt = now()->addMinutes(10);
+
+        return ApiResponse::success([
+            'url' => URL::temporarySignedRoute(
+                'salary-statements.pdf.download',
+                $expiresAt,
+                ['id' => $statement->id],
+            ),
+            'expires_at' => $expiresAt->toIso8601String(),
+        ]);
     }
 }

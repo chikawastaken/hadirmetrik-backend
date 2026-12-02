@@ -1097,6 +1097,45 @@ paths:
               schema: {$ref: '#/components/schemas/SalaryStatementDetailResponse'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '404': {$ref: '#/components/responses/Unauthorized'}
+  /api/v1/salary-statements/{id}/pdf:
+    get:
+      summary: URL bertanda tangan untuk mengunduh slip gaji milik sendiri
+      tags: [Payroll]
+      operationId: getMySalaryStatementPdfUrl
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer}
+      responses:
+        '200':
+          description: URL PDF berumur 10 menit
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SalaryStatementPdfUrlResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Unauthorized'}
+  /api/v1/salary-statements/{id}/pdf/download:
+    get:
+      summary: Unduh PDF slip gaji melalui URL bertanda tangan
+      tags: [Payroll]
+      operationId: downloadSalaryStatementPdf
+      description: Tidak memakai bearer token; akses diberikan oleh signature dan expiry pada URL.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer}
+      responses:
+        '200':
+          description: Dokumen PDF
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        '403':
+          description: Signature tidak valid atau URL kedaluwarsa.
+        '404': {$ref: '#/components/responses/Unauthorized'}
 
   /api/v1/hr/payroll-periods:
     get:
@@ -1270,6 +1309,48 @@ paths:
         '403': {$ref: '#/components/responses/Unauthorized'}
         '409': {$ref: '#/components/responses/Unauthorized'}
         '422': {$ref: '#/components/responses/Unauthorized'}
+  /api/v1/hr/salary-statements/{id}/supersede:
+    post:
+      summary: Buat versi draft baru dari slip yang sudah published (HR)
+      tags: [Payroll]
+      operationId: supersedeSalaryStatement
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer}
+      responses:
+        '200':
+          description: Slip lama menjadi superseded dan versi baru dibuat sebagai draft
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SalaryStatementDetailResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Unauthorized'}
+  /api/v1/hr/salary-statements/{id}/publish:
+    post:
+      summary: Publikasikan versi pengganti slip gaji (HR)
+      tags: [Payroll]
+      operationId: publishSalaryStatementVersion
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer}
+      responses:
+        '200':
+          description: Versi baru dipublikasikan dan karyawan menerima notifikasi
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SalaryStatementDetailResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Unauthorized'}
 
 components:
   securitySchemes:
@@ -2321,6 +2402,16 @@ components:
           type: object
           properties:
             statement: {$ref: '#/components/schemas/SalaryStatementDetail'}
+    SalaryStatementPdfUrlResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success: {type: boolean, example: true}
+        data:
+          type: object
+          properties:
+            url: {type: string, format: uri, description: URL bertanda tangan berumur 10 menit.}
+            expires_at: {type: string, format: date-time}
     PayrollGenerateResponse:
       type: object
       required: [success, data]
