@@ -19,4 +19,6 @@ Route::middleware(['auth:sanctum', 'password.changed', 'hr.role'])->prefix('hr')
     Route::post('payroll-periods/{id}/publish', [HrPayrollPeriodController::class, 'publish'])->whereNumber('id');
     Route::post('salary-statements/{id}/review', [HrSalaryStatementController::class, 'review'])->whereNumber('id');
     Route::post('salary-statements/{id}/adjustments', [HrSalaryStatementController::class, 'adjust'])->whereNumber('id');
+    Route::post('salary-statements/{id}/supersede', [HrSalaryStatementController::class, 'supersede'])->whereNumber('id');
+    Route::post('salary-statements/{id}/publish', [HrSalaryStatementController::class, 'publish'])->whereNumber('id');
 });
