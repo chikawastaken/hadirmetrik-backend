@@ -476,10 +476,10 @@ Slice backend pertama selesai:
 
 Batas slice ini (jangan diklaim selesai):
 
-- Potongan keterlambatan/absen otomatis belum dihitung; HR memakai penyesuaian manual.
-- PDF/signed URL slip belum ada.
-- Endpoint supersede versi slip belum ada.
-- Layar slip gaji Flutter belum dibuat.
+- Potongan keterlambatan otomatis sudah dihitung saat generate: Rp 25.000 per hari terlambat lebih dari 5 menit dari jam mulai shift, horizontal dari `clock_records` + shift assignment. Potongan absen belum ada.
+- PDF slip tersedia lewat URL bertanda tangan berumur 10 menit (`GET /salary-statements/{id}/pdf` → `GET /salary-statements/{id}/pdf/download`).
+- Endpoint supersede tersedia: slip lama menjadi `superseded`, versi baru dibuat `draft`, lalu ditinjau dan dipublikasikan per slip (`POST /hr/salary-statements/{id}/supersede`, `POST /hr/salary-statements/{id}/publish`).
+- Layar slip gaji Flutter dan tombol unduh PDF belum terhubung pada repo Flutter.
 
 ### Keputusan wajib lebih dulu
 Tetapkan apakah HadirMetrik hanya menampilkan slip gaji final dari HR/payroll atau juga menghitung payroll. Rekomendasi baseline: mulai dari **menampilkan data gaji final yang sudah divalidasi**, bukan membangun mesin payroll penuh sebelum aturan penggajian jelas.
@@ -487,8 +487,9 @@ Tetapkan apakah HadirMetrik hanya menampilkan slip gaji final dari HR/payroll at
 ### Pekerjaan
 - [x] Model periode dan salary statement.
 - [x] Rincian gaji pokok, tunjangan, lembur, potongan, dan gaji bersih.
+- [x] Potongan keterlambatan otomatis dan PDF slip bertanda tangan.
 - [x] Import/input data dan publikasi oleh role payroll yang berwenang.
-- [ ] Riwayat periode dan tampilan/download slip jika diperlukan (Flutter + PDF).
+- [ ] Riwayat periode dan tampilan/download slip di Flutter (backend dan PDF sudah siap).
 - [x] Uji authorization agar karyawan hanya dapat melihat gajinya sendiri.
 
 ### Definition of Done
