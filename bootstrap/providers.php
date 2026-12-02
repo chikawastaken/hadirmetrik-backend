@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Attendance\AttendanceServiceProvider;
 use App\Modules\Audit\AuditServiceProvider;
 use App\Modules\Employees\EmployeesServiceProvider;
 use App\Modules\Identity\IdentityServiceProvider;
@@ -13,6 +14,7 @@ use App\Shared\Providers\SharedServiceProvider;
 return [
     AppServiceProvider::class,
     SharedServiceProvider::class,
+    AttendanceServiceProvider::class,
     EmployeesServiceProvider::class,
     AuditServiceProvider::class,
     IdentityServiceProvider::class,
