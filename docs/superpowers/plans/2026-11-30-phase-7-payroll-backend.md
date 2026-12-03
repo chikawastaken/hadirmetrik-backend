@@ -1,5 +1,7 @@
 # Phase 7 Payroll Backend Implementation Plan
 
+> **Status:** Selesai (2026-11-30); backend merged di PR #43, dilanjutkan potongan/PDF/supersede di PR #45. Checkbox di bawah dipertahankan sebagai catatan historis.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Deliver the first payroll vertical slice: HR creates a payroll period, generates draft salary statements from active compensation and approved overtime, reviews and approves them, then publishes them idempotently; employees can read only their own published statements.

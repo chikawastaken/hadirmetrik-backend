@@ -6,7 +6,21 @@ Folder ini memuat kontrak API yang disepakati bersama oleh developer backend
 | File | Isi |
 |------|-----|
 | `auth.yaml` | Kontrak minimum untuk health check + autentikasi (login, `/me`, logout). |
-| `app.yaml` | Kontrak gabungan: auth + profil + tugas + HR + cuti/izin/lembur + notifikasi (OpenAPI 3.1). |
+| `app.yaml` | Kontrak gabungan terimplementasi: auth + profil + presensi + tugas + HR + cuti/izin/lembur + notifikasi + payroll + PDF slip (OpenAPI 3.1). |
+
+`app.yaml` adalah sumber kebenaran untuk endpoint aplikasi yang sudah berjalan.
+`auth.yaml` dipertahankan sebagai subset auth untuk alat yang hanya membutuhkan
+health/login/me/logout.
+
+## Cakupan `app.yaml`
+
+- **Auth & profil:** login, change-password, `/me`, profil karyawan.
+- **Presensi:** today, events, riwayat, sync batch, koreksi, face enrollment.
+- **Tugas:** daftar/detail, progress, submission, komentar, lampiran, review HR.
+- **Cuti/izin/lembur:** pengajuan, pembatalan, resubmit, antrean approval.
+- **Notifikasi:** inbox, tandai dibaca, tandai semua.
+- **Payroll:** periode, generate, review, approval, publikasi massal, penyesuaian, supersede, publikasi per slip.
+- **PDF slip:** `GET /salary-statements/{id}/pdf` mengembalikan signed URL 10 menit; `GET /salary-statements/{id}/pdf/download` mengembalikan `application/pdf` tanpa bearer token.
 
 ## Cara membuka
 
@@ -77,9 +91,15 @@ curl -s http://localhost:8000/api/v1/me \
 
 ## Aturan pemeliharaan
 
-- `auth.yaml` adalah sumber kebenaran kontrak auth. Setiap perubahan pada
-  `routes/api/v1/auth.php` wajib disertai pembaruan file ini (dan sebaliknya).
-- Contoh nilai di `auth.yaml` bersifat fiktif. Jangan pernah menaruh token,
-  password, atau credential asli di dokumentasi.
+- `app.yaml` adalah sumber kebenaran untuk endpoint aplikasi yang sudah
+  diimplementasikan. Setiap perubahan route/response di `routes/api/v1/*`
+  wajib disertai pembaruan `app.yaml` pada PR yang sama.
+- `auth.yaml` adalah sumber kebenaran kontrak auth minimum. Setiap perubahan
+  pada `routes/api/v1/auth.php` wajib disertai pembaruan file ini (dan
+  sebaliknya), lalu diselaraskan ke `app.yaml`.
+- Endpoint PDF memakai signed URL, bukan bearer token; jangan menambahkan
+  `security` bearer ke route download.
+- Contoh nilai di kedua file bersifat fiktif. Jangan pernah menaruh token,
+  password, credential asli, atau nominal gaji nyata di dokumentasi.
 - Perubahan kontrak yang memutus kompatibilitas harus dibahas bersama tim
   mobile sebelum di-merge.

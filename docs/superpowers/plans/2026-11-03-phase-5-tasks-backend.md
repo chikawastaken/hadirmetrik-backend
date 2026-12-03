@@ -1,5 +1,7 @@
 # Phase 5 Tasks Backend Implementation Plan
 
+> **Status:** Selesai (2026-11-03); backend merged di PR #29. Checkbox di bawah dipertahankan sebagai catatan historis.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Deliver the Laravel backend vertical slice for M5 task management: HR creates and assigns tasks, employees progress and submit them, reviewers approve or request revision, with comments and private evidence attachments.

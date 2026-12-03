@@ -1,5 +1,10 @@
 # Tambahkan verifikasi email registrasi
 
+> **Status:** Arsip — dokumen PR lama. Registrasi publik dan verifikasi email
+> sudah diganti alur undangan HR (`POST /api/v1/hr/employees` →
+> `POST /api/v1/invitations/{token}/accept`). `VerifyEmailController` hanya
+> tersisa di `routes/web.php`; jangan memakai alur ini untuk fitur baru.
+
 ## Ringkasan
 
 Menambahkan alur verifikasi email untuk akun yang didaftarkan:
