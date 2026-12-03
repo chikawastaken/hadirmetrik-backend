@@ -45,31 +45,51 @@ flowchart TB
 
 ## 2. Daftar Modul
 
-### 2.1 Modul yang sudah ada (Phase 1)
+### 2.1 Modul yang sudah ada (2026-12-03)
 
 | Modul | Tanggung jawab |
 |---|---|
 | `Identity` | Akun (`users`), password, token Sanctum, use case login/logout/me |
 | `Employees` | Profil karyawan, divisi, shift, lokasi kerja, kompensasi, undangan & pengiriman, use case create employee oleh HR |
+| `Attendance` | Presensi online/offline, koreksi, sync batch, enrollment wajah, kontrak `LateArrivalDirectory` & `AbsenceDirectory` |
+| `Leave` | Cuti, izin, lembur, approval berjenjang, kontrak `ApprovedOvertimeDirectory` & `ApprovedLeaveDirectory` |
+| `Tasks` | Tugas per assignment, submission, review, komentar, lampiran privat |
+| `Payroll` | Periode, slip beku, komponen otomatis/manual, publikasi, supersede, PDF |
+| `Notification` | Inbox in-app, penanda dibaca, dispatcher notifikasi |
 | `Audit` | Pencatatan `audit_logs` (aksi consequential) dan `security_events` (telemetri autentikasi) — lihat ADR 0008 |
 
 `app/Shared` **bukan modul**. Isinya hanya hal lintas-modul yang benar-benar generik: envelope respons (`ApiResponse`), pembentuk payload autentikasi (`AuthPayload`), basis exception domain (`ApiException`), dan port `TransactionManager`.
 
-### 2.2 Modul target (dari architecture.md §3.3)
+### 2.2 Kontrak lintas modul yang sudah dipakai
+
+| Kontrak | Pemilik | Konsumen utama | Bentuk data |
+|---|---|---|---|
+| `EmployeeDirectory` | Employees | Attendance, Leave, Payroll, Tasks | `EmployeeSummary` (termasuk `userId`, `employmentStart`) |
+| `EmployeeCompensationDirectory` | Employees | Payroll | `EmployeeCompensationSnapshot` |
+| `EmployeeScheduleDirectory` | Employees | Attendance | `ScheduledShift` (jam mulai/akhir, timezone, overnight) |
+| `ApprovedOvertimeDirectory` | Leave | Payroll | `ApprovedOvertime` |
+| `ApprovedLeaveDirectory` | Leave | Attendance | daftar tanggal cuti/izin `approved` |
+| `LateArrivalDirectory` | Attendance | Payroll | daftar tanggal terlambat |
+| `AbsenceDirectory` | Attendance | Payroll | daftar tanggal absen |
+| `NotificationDispatcher` | Notification | Payroll, Leave, Tasks | payload notifikasi |
+| `AuditLogger` / `SecurityEventRecorder` | Audit | semua modul | snapshot audit/security event |
+| `UserDirectory` | Identity | Employees, Attendance | data akun minimal |
+
+### 2.3 Modul target (dari architecture.md §3.3)
 
 ```text
 app/Modules/
 ├── Identity/                 ✅ ada
 ├── Employees/                ✅ ada
+├── Attendance/               ✅ ada (sync offline ikut di sini)
+├── Leave/                    ✅ ada (menggantikan nama kandidat AdministrativeRequests)
+├── Tasks/                    ✅ ada
+├── Payroll/                  ✅ ada
+├── Notification/             ✅ ada
 ├── Audit/                    ✅ ada
-├── Attendance/               ⏳ presensi, geofence, koreksi (ADR 0009, 0010)
-├── FaceVerification/         ⏳ adapter ke layanan AI (§9)
-├── Sync/                     ⏳ batch offline & idempotensi (§8)
-├── Tasks/                    ⏳ tugas per-assignment (ADR 0011)
-├── AdministrativeRequests/   ⏳ cuti, izin, lembur
-├── Payroll/                  ⏳ periode & slip gaji beku (ADR 0006, 0012)
-├── Notifications/            ⏳ inbox in-app (ADR 0014)
-└── Reports/                  ⏳ dashboard & laporan HR
+├── FaceVerification/         ⏳ adapter ke layanan AI (§9); enrollment masih pending
+├── Sync/                     ⏳ belum dipisah dari Attendance
+└── Reports/                  ⏳ dashboard & laporan HR (Phase 8)
 ```
 
 ---

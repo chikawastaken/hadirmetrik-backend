@@ -1,5 +1,8 @@
 # Review Progress HadirMetrik — 2026-11-19
 
+> **Status:** Historis. Sebagian besar temuan di bawah sudah diperbaiki. Lihat
+> `docs/reviews/2026-12-03-progress-review.md` untuk status terbaru.
+
 **Repo:** `hadirmetrik-backend`
 **Cakupan:** `docs/roadmap.md`, `docs/architecture.md`, `docs/adr/`, `docs/openapi/`, `docs/pr/`, `docs/superpowers/plans/`
 **Metode:** review berbasis dokumen, dengan spot-check ke kode (routes, modul, test, repo Flutter `HadirMetrik`). Bukan audit ulang seluruh kode.

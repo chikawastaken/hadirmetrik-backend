@@ -1,14 +1,21 @@
 # HadirMetrik — Milestone & Implementation Roadmap
 
-**Versi:** 1.7
-**Terakhir diperbarui:** 2026-12-02
+**Versi:** 1.8
+**Terakhir diperbarui:** 2026-12-03
 **Status:** Phase 1–3 MVP, Phase 4 backend + offline sync, Phase 5 backend, Phase 6 backend + Flutter, dan Phase 7 backend + Flutter selesai; M1 Flutter, konektivitas jaringan lokal, dan deep link undangan selesai; Phase 8 menjadi slice berikutnya
 **Prioritas saat ini:** Phase 8 (dashboard HR). Backend payroll, PDF slip, supersede, potongan keterlambatan/absen, notifikasi in-app, layar slip Flutter, dan tombol unduh PDF sudah di `main`.
 **Arsitektur:** Flutter mobile + Laravel modular monolith + PostgreSQL; face-recognition service terpisah hanya jika diperlukan.
 
+### Status terbaru — 2026-12-03
+
+- **Backend PR #46:** potongan absen proporsional (gaji pokok ÷ hari kerja) dengan pengecualian cuti/izin `approved`; 237 tes backend lulus.
+- **Flutter PR #29:** tombol **Unduh PDF** pada slip `published` memakai signed URL 10 menit; 100 tes Flutter lulus, analyzer bersih.
+- **Rekonsiliasi dokumen:** `architecture.md` v1.3.0, ADR 0004 diperbaiki, ADR 0018 potongan otomatis, `openapi/README.md`, dan review progress 2026-12-03.
+- **Berikutnya:** Phase 8 dashboard HR. Gap yang masih terbuka: face verification/liveness, lampiran pengajuan, notifikasi event tugas, push FCM, dan hardening Phase 9.
+
 ### Status terbaru — 2026-12-02
 
-- **Payroll Phase 7 lengkap:** potongan keterlambatan (Rp 25.000/hari), potongan absen proporsional gaji pokok per hari kerja tanpa clock-in (cuti/izin `approved` dikecualikan), PDF slip bertanda tangan, dan supersede versi slip.
+- **Payroll Phase 7 inti lengkap:** potongan keterlambatan (Rp 25.000/hari), PDF slip bertanda tangan, dan supersede versi slip. Potongan absen proporsional menyusul di PR #46.
 - **Flutter:** layar slip gaji membaca API dan tombol **Unduh PDF** meminta signed URL lalu membukanya di aplikasi eksternal.
 - **Batas yang disengaja:** aturan hari libur nasional/cuti bersama belum masuk perhitungan absen; potongan absen memakai konfigurasi hari kerja Senin–Jumat.
 
@@ -384,7 +391,7 @@ Phase 3 ditutup sebagai **MVP vertical slice** (backend + Flutter):
 Presensi offline disimpan secara tahan restart dan tersinkron tanpa duplikasi. Status lokal tidak disamakan dengan penerimaan final oleh server. Keputusan face recognition telah dievaluasi pada dataset yang mewakili penggunaan sebenarnya.
 
 ### Status backend — 2026-11-01
-Backend Phase 4 (kontrak + sinkronisasi) selesai, model wajah belum:
+**Status: belum production-authoritative.** Backend Phase 4 (kontrak + sinkronisasi) selesai, model wajah belum:
 
 - `POST /face/enroll`, `GET /face/enrollments/{id}`, `GET /face/templates`, `POST /face/templates/{id}/revoke`, `DELETE /face/templates/{id}`.
 - `POST /sync/attendance`, `GET /sync/attendance/{id}`; batch idempotent, event idempotent, status per event.
@@ -432,7 +439,7 @@ Backend Phase 5 selesai sebagai modul `App\Modules\Tasks`:
   - `lib/screens/tasks.dart`: layar detail fetch data langsung via `Api.taskDetail()`, komentar via `Api.taskComment()`, checklist & slider progress sinkron via `Api.taskProgress()`, dan form pengajuan via `Api.taskSubmit()`.
   - `lib/screens/hr_work.dart`: list tugas HR fetch dari `Api.hrTaskList()`, pembuatan tugas via `Api.hrTaskCreate()`, serta persetujuan & revisi via `Api.hrTaskReview()`.
   - Verifikasi: Flutter test 72 passed, `flutter analyze` bersih (0 task issue).
-- **Masih terbuka:** tidak ada; notifikasi in-app sudah tersambung (lihat catatan modul Notification di bawah).
+- **Masih terbuka:** notifikasi event tugas (assignment/perubahan status) belum dibuat; modul inbox dan notifikasi cuti/gaji sudah tersedia. Lampiran pengajuan cuti/izin masih ditunda.
 
 ---
 
@@ -514,6 +521,15 @@ Nilai bersumber dari data payroll yang disetujui; komponen dihitung/disimpan den
 - [ ] Export laporan bila dibutuhkan.
 - [ ] Dashboard dapat berupa web client terpisah; tetap memakai API Laravel yang sama.
 
+### Usulan kontrak backend (belum final)
+- `GET /hr/dashboard/summary?date=&division_id=` — hadir, terlambat, absen, belum check-out.
+- `GET /hr/dashboard/attendance-trend?from=&to=&division_id=` — tren harian/mingguan.
+- `GET /hr/attendance/live?date=` — status live + geofence, tanpa koordinat presisi kecuali permission.
+- `GET /hr/dashboard/approval-queue` — koreksi presensi, cuti/izin, dan submission tugas.
+- `GET /hr/dashboard/export?type=&from=&to=` — CSV/Excel; batas baris dan audit akses.
+
+Semua endpoint HR memakai `hr.role` + permission spesifik, scope divisi untuk atasan, dan tidak mengirim koordinat presisi tanpa `attendance.location.view`.
+
 ### Definition of Done
 Metrik dapat ditelusuri ke catatan sumber; query/report dibatasi oleh scope HR; fitur lokasi tidak mengumpulkan atau menampilkan data melebihi kebijakan yang disetujui.
 
@@ -535,37 +551,39 @@ Metrik dapat ditelusuri ke catatan sumber; query/report dibatasi oleh scope HR; 
 
 ## 13. Backlog Prioritas Sekarang
 
-Daftar ini adalah pekerjaan konkret yang dapat langsung dibuat sebagai issue GitHub/GitLab.
+Daftar ini adalah pekerjaan konkret yang dapat langsung dibuat sebagai issue GitHub/GitLab. Epic AUTH/DEV sudah selesai dan diringkas sebagai riwayat; fokus sekarang Phase 8 dan gap Phase 4–7.
 
-### Epic: `AUTH — Authentication MVP`
+### Selesai (ringkas)
+- `AUTH-01`–`AUTH-15` — autentikasi, undangan, secure storage, session restore.
+- `DEV-01`–`DEV-06` — konektivitas lokal, `adb reverse`, deep link undangan.
+- Phase 3–7 — presensi/koreksi, sync offline, tugas, cuti/izin/lembur, notifikasi in-app, payroll, potongan keterlambatan/absen, PDF, supersede.
 
-1. `AUTH-01` — Sepakati kontrak OpenAPI untuk register/login/me/logout. ✅ `docs/openapi/auth.yaml`.
-2. `AUTH-02` — Siapkan migration `users` dan relasi `employees`. ✅ termasuk kolom `users.role`.
-3. `AUTH-03` — Konfigurasi Laravel Sanctum API tokens. ✅
-4. `AUTH-04` — Seed akun HR development dan data employee uji tanpa credential hard-coded. ✅ password dari variabel `SEED_*`.
-5. `AUTH-05` — Implementasi `POST /api/v1/login`. ✅
-6. `AUTH-06` — Implementasi middleware auth dan `GET /api/v1/me`. ✅
-7. `AUTH-07` — Implementasi `POST /api/v1/logout` dan pencabutan token. ✅
-8. `AUTH-08` — Implementasi register/aktivasi terkontrol. ✅
-9. `AUTH-09` — Tambahkan rate limit dan feature tests backend. ✅ 26 tes lulus.
-10. `AUTH-10` — Buat Flutter `ApiClient`, auth model, dan repository. ✅ `lib/api.dart`, `lib/state.dart`.
-11. `AUTH-11` — Buat UI Login dan integrasi API. ✅ termasuk alur undangan.
-12. `AUTH-12` — Simpan/pulihkan token dengan secure storage. ✅ HadirMetrik #15.
-13. `AUTH-13` — Buat UI Register dan integrasi API. ✅ diganti alur undangan; tidak ada registrasi publik.
-14. `AUTH-14` — Tambahkan logout, guard navigasi, dan session restoration. ✅ termasuk `401` → Login.
-15. `AUTH-15` — Uji end-to-end register → login → `/me` → restart app → logout. ✅ diuji di perangkat fisik.
+### Epic: `DASH — Phase 8 Dashboard HR` (berikutnya)
+1. `DASH-01` — `GET /hr/dashboard/summary` (hadir, terlambat, absen, belum check-out) dengan filter tanggal/divisi.
+2. `DASH-02` — `GET /hr/dashboard/attendance-trend` untuk tren harian/mingguan.
+3. `DASH-03` — `GET /hr/attendance/live` dengan kontrol privasi koordinat.
+4. `DASH-04` — `GET /hr/dashboard/approval-queue` (koreksi, cuti/izin, submission tugas).
+5. `DASH-05` — Export CSV/Excel dengan batas baris + audit akses.
+6. `DASH-06` — Layar dashboard HR di Flutter atau web client terpisah; memakai API yang sama.
+7. `DASH-07` — Feature test scope HR/atasan dan object-level authorization.
 
-> Catatan: `AUTH-05`–`AUTH-08` pada draf awal menulis path `/auth/*`; kontrak
-> final memakai prefix `/api/v1` sesuai `docs/openapi/auth.yaml`.
+### Epic: `FACE — Phase 4 siap produksi`
+1. `FACE-01` — Pilih model/liveness dan mode deployment (on-device/server/hybrid).
+2. `FACE-02` — Implementasi adapter verifikasi + enrollment nyata.
+3. `FACE-03` — Uji akurasi/liveness dan perangkat fisik; baru boleh klaim terverifikasi.
 
-### Epic: `DEV — Konektivitas development dan tautan undangan`
+### Epic: `PAY-GAP — Gap payroll dan notifikasi`
+1. `PAY-GAP-01` — Kalender hari libur nasional/cuti bersama untuk potongan absen.
+2. `PAY-GAP-02` — Notifikasi event tugas (assignment, revisi, selesai).
+3. `PAY-GAP-03` — Push notification FCM (status push sudah disimpan).
+4. `PAY-GAP-04` — Lampiran pengajuan cuti/izin (`request_attachments` + upload privat).
 
-1. `DEV-01` — Alamat API runtime + dialog **Server** di build debug. ✅ HadirMetrik #16.
-2. `DEV-02` — `adb reverse` otomatis lewat `tool/dev_run.sh` dan dukungan multi-perangkat. ✅
-3. `DEV-03` — Cleartext HTTP hanya di manifest debug; release tetap HTTPS. ✅
-4. `DEV-04` — Tautan undangan mengikuti host klien dengan fallback IPv4 LAN. ✅ backend #32.
-5. `DEV-05` — Daftarkan skema `hadirmetrik://invitations` di Android. ✅ HadirMetrik #17.
-6. `DEV-06` — Dokumentasi jaringan lokal dan ADR. ✅ `docs/development-local-network.md`, ADR 0016–0017.
+### Epic: `PROD — Phase 9 Production Readiness`
+1. `PROD-01` — Uji beban check-in/check-out dan backup/restore.
+2. `PROD-02` — Monitoring log, error, latency, queue backlog, sync failure.
+3. `PROD-03` — TLS/domain, pembatasan service internal, dependency audit.
+4. `PROD-04` — Retensi/penghapusan biometrik, lokasi, lampiran, data gaji.
+5. `PROD-05` — Incident response, rollback, dan review UU PDP.
 
 ### Urutan branch yang disarankan
 
@@ -574,17 +592,16 @@ permanen `fe`/`be` sebagai pengganti folder proyek.
 
 ```text
 backend  main
-├── feature/phase-0-foundation      # fondasi + kontrak API (merged)
-├── feature/auth-modular-monolith   # Phase 1 backend (merged)
-└── fix/dynamic-invitation-url      # tautan undangan (PR #32, merged)
+├── feature/phase-8-hr-dashboard     # slice berikutnya
+├── feature/face-verification        # setelah model/liveness dipilih
+└── feature/production-hardening     # Phase 9
 
 mobile   main
-├── feature/session-persistence     # M1 sesi 7 hari (HadirMetrik #15)
-├── fix/dev-network-connectivity    # konektivitas lokal (HadirMetrik #16)
-└── fix/invitation-deeplink         # skema undangan (HadirMetrik #17)
+├── feature/hr-dashboard             # setelah endpoint DASH tersedia
+└── feature/request-attachments      # setelah backend lampiran siap
 ```
 
-Slice berikutnya (Phase 7 gaji dan Phase 8 dashboard HR) dimulai dari branch baru di tiap repo.
+Slice Phase 7 inti sudah merged di backend (#45) dan Flutter (#28); PR susulan potongan absen (#46) dan tombol PDF (#29) masih terbuka. Phase 8 dimulai dari branch baru di tiap repo.
 
 ---
 

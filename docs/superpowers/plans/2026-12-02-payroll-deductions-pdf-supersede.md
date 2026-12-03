@@ -1,5 +1,7 @@
 # Payroll Auto Deductions, PDF, and Supersede Implementation Plan
 
+> **Status:** Selesai (2026-12-02); backend merged di PR #45. Checkbox di bawah dipertahankan sebagai catatan historis.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Generate automatic late-arrival deductions, serve employee payslips as short-lived signed PDF URLs, and allow HR to replace a published statement with a corrected version.

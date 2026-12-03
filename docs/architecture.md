@@ -1,10 +1,10 @@
 # HadirMetrik — AI Employee Attendance & Workforce Management: System Architecture
 
-**Document Version:** 1.2.0  
-**Status:** Revised Baseline — v1.1 (onboarding HR, undangan wajah, identifier login, skema bigint) + v1.2 (skema penuh presensi, sync offline, koreksi, tugas, pengajuan, gaji, perangkat, notifikasi, lampiran)  
-**Target Stack:** Flutter / Dart, Laravel REST API, PostgreSQL, Redis (optional queue/cache), Python FastAPI for face-recognition inference (subject to model and deployment decisions), Docker, Nginx  
-**Architecture Style:** Polyrepo + Laravel Modular Monolith  
-**Primary Interface:** Mobile application  
+**Document Version:** 1.3.0<br>
+**Status:** Revised Baseline — v1.1 (onboarding HR, undangan wajah, identifier login, skema bigint) + v1.2 (skema penuh presensi, sync offline, koreksi, tugas, pengajuan, gaji, perangkat, notifikasi, lampiran) + v1.3 (rekonsiliasi implementasi Phase 5–7)<br>
+**Target Stack:** Flutter / Dart, Laravel REST API, PostgreSQL, Redis (optional queue/cache), Python FastAPI for face-recognition inference (subject to model and deployment decisions), Docker, Nginx<br>
+**Architecture Style:** Polyrepo + Laravel Modular Monolith<br>
+**Primary Interface:** Mobile application<br>
 **Domain Strategy:** One root domain with a dedicated API subdomain; exact domain to be selected by the project team
 
 ---
@@ -12,6 +12,8 @@
 > **Revisi 1.2.0 (2026-10-24):** Merinci domain yang di v1.1 masih kasar, dengan acuan perilaku layar di repo Flutter `HadirMetrik` (Beranda/Clock, Riwayat, Tugas, Izin & Cuti, Slip Gaji, Notifikasi, HR Monitor, HR Penggajian, Pengaturan HR). Ada spesifikasi tabel lengkap untuk `attendance_records`, `attendance_verifications`, `attendance_correction_requests`, `sync_batches`, `devices`, `tasks`, `task_assignments`, `task_submissions`, `task_attachments`, `task_comments`, `administrative_requests`, `request_approvals`, `request_attachments`, `payroll_periods`, `salary_statements`, `salary_components`, `salary_publication_events`, dan `notifications`. ERD §6.1.2 diganti. Guard state machine server ditambahkan (§5.11–§5.16). Bagian lain yang diperbarui: endpoint dan error code (§7.1, §7.7, §7.9–§7.11), outbox dan kebijakan offline yang dipetakan ke tabel server (§8), rencana migrasi v1.2 (§9.6), privasi lokasi/lampiran/log (§12.7), ADR 0009–0014 (§15.3), open questions v1.2 (§15.4), serta ringkasan dan checklist (§18). Spesifikasi tabel identitas v1.1 di §6.4 **tidak diubah**, hanya dirujuk.
 >
 > ADR pendukung v1.2: `docs/adr/0009` … `0014`.
+
+> **Revisi 1.3.0 (2026-12-03):** Rekonsiliasi dokumen dengan implementasi Phase 5–7. Modul yang benar-benar ada: `Identity`, `Employees`, `Attendance`, `Leave`, `Tasks`, `Payroll`, `Notification`, dan `Audit`. Kontrak lintas modul baru: `Employees\Contracts\EmployeeScheduleDirectory`, `Leave\Contracts\ApprovedLeaveDirectory`, `Attendance\Contracts\LateArrivalDirectory`, dan `Attendance\Contracts\AbsenceDirectory`. Generate slip kini menghitung `late_penalty` (Rp 25.000/hari, grace 5 menit) dan `absence` (proporsional `gaji pokok ÷ hari kerja`, cuti/izin `approved` dikecualikan) sesuai ADR 0018. Slip `published` dapat diganti lewat endpoint supersede, dan PDF disajikan sebagai signed URL berumur 10 menit tanpa menyimpan file. Katalog endpoint yang sudah diimplementasikan dipin di `docs/openapi/app.yaml`; `auth.yaml` tetap menjadi subset auth. Bagian yang diperbarui: §3.3, §4.13, §5.4–5.5, §7.1, §14, dan §19.
 
 > **Revisi 1.1.0 (2026-10-24):** Menambahkan desain registrasi karyawan yang bersifat **HR-only** (tanpa self-registration publik), pengiriman undangan registrasi wajah melalui **email dan/atau WhatsApp**, login dengan **email atau `employee_number` + password**, `employee_number` yang **dibuat otomatis** (format `HM-0251`), password sementara sistem yang ditampilkan sekali, master data divisi/shift/lokasi kerja, histori assignment dan kompensasi berbasis periode efektif, serta model undangan + delivery untuk audit. Semua PK diubah dari UUID ke **`bigint`**. Bagian yang direvisi pada dokumen ini ditulis dalam Bahasa Indonesia; bagian yang tidak disentuh tetap mempertahankan isi versi 1.0.0.
 >
@@ -175,22 +177,24 @@ hadirmetrik-admin/        # HR web dashboard; only if implemented as a separate 
 
 The API contract is the integration boundary between repositories. A shared OpenAPI document can be stored in the backend repository and published or copied to a versioned API-contract location. Repository separation does not mean that the apps cannot share a domain.
 
-### 3.3 Suggested Laravel Domain Modules
+### 3.3 Laravel Domain Modules
+
+Status per 2026-12-03 (lihat `docs/modular-monolith-guide.md` §2):
 
 ```text
 app/
 ├── Modules/
-│   ├── Identity/
-│   ├── Employees/
-│   ├── Attendance/
-│   ├── FaceVerification/
-│   ├── Tasks/
-│   ├── AdministrativeRequests/
-│   ├── Payroll/
-│   ├── Notifications/
-│   ├── Reports/
-│   ├── Sync/
-│   └── Audit/
+│   ├── Identity/              ✅ akun, token Sanctum, login/logout/me
+│   ├── Employees/             ✅ profil, divisi, shift, lokasi, kompensasi, undangan
+│   ├── Attendance/            ✅ presensi, koreksi, sync offline, face enrollment
+│   ├── Leave/                 ✅ cuti, izin, lembur, approval
+│   ├── Tasks/                 ✅ tugas, submission, review, lampiran
+│   ├── Payroll/               ✅ periode, slip, publikasi, supersede, PDF
+│   ├── Notification/          ✅ inbox in-app
+│   ├── Audit/                 ✅ audit log + security event
+│   ├── FaceVerification/      ⏳ adapter model/liveness (belum produksi)
+│   ├── Sync/                  ⏳ saat ini berada di dalam Attendance
+│   └── Reports/               ⏳ dashboard & laporan HR (Phase 8)
 ├── Http/
 │   ├── Controllers/
 │   ├── Middleware/
@@ -200,7 +204,10 @@ app/
 └── Providers/
 ```
 
-This is a suggested domain organization, not a Laravel framework requirement. Standard Laravel folders can also be retained if service classes, policies, transactions, and module boundaries are consistently enforced. The modules remain part of one Laravel application and one primary database unless future evidence justifies extraction.
+Nama modul mengikuti direktori nyata, bukan lagi nama kandidat v1.2
+(`AdministrativeRequests` menjadi `Leave`, `Notifications` menjadi
+`Notification`). Modul tetap bagian dari satu aplikasi Laravel dan satu
+database utama; ekstraksi hanya jika ada bukti kebutuhan.
 
 ### 3.4 Suggested Flutter Feature Layout
 
@@ -622,7 +629,27 @@ sequenceDiagram
     API->>Q: Fan-out notifications "Slip gaji terbit" per employee
 ```
 
----
+**Detail implementasi 2026-12-03:**
+
+- **Potongan keterlambatan:** `GenerateStatements` memanggil
+  `LateArrivalDirectory::lateDatesFor()`; hari dengan check-in lebih dari
+  jam mulai shift + 5 menit menghasilkan satu komponen `late_penalty`
+  (Rp 25.000/hari). Perbandingan memakai timezone shift, bukan timezone server.
+- **Potongan absen:** `AbsenceDirectory::absentDatesFor()` mengembalikan hari
+  kerja tanpa clock-in, lalu Payroll membuat komponen `absence` sebesar
+  `gaji pokok ÷ jumlah hari kerja periode` per hari. Cuti/izin `approved`,
+  tanggal sebelum `employment_start`, dan tanggal tanpa shift assignment
+  dikecualikan (ADR 0018).
+- **Supersede:** `POST /hr/salary-statements/{id}/supersede` menandai slip
+  `published` menjadi `superseded` dan menyalin komponennya menjadi slip
+  `draft` dengan `version + 1` dan `supersedes_statement_id`. Versi baru
+  ditinjau lalu diterbitkan lewat `POST /hr/salary-statements/{id}/publish`.
+- **PDF:** `GET /salary-statements/{id}/pdf` mengembalikan signed URL berumur
+  10 menit; `GET /salary-statements/{id}/pdf/download` merender PDF on-demand
+  dengan Dompdf. PDF tidak disimpan dan hanya tersedia untuk slip `published`
+  milik karyawan sendiri.
+- **Notifikasi:** publikasi massal dan publikasi versi pengganti menulis
+  notifikasi kategori `gaji`; karyawan dapat membuka slip dari inbox.
 
 ## 5. Domain State Machines
 
@@ -704,6 +731,11 @@ The API should prevent decisions from being applied twice and should define whet
 
 This is a proposed workflow. If the system imports finalized payroll from another source, the statement may enter as `REVIEWED` or `PUBLISHED` based on the integration contract.
 
+Implementasi saat ini: slip `published` tidak pernah diedit. Endpoint supersede
+membuat slip baru `draft` dengan `version + 1` dan `supersedes_statement_id`,
+lalu slip lama menjadi `superseded`. Partial unique index menjaga hanya satu
+slip hidup (`draft`/`reviewed`/`published`) per employee dan periode.
+
 ### 5.5 Permitted Transition Rules
 
 | Entity | Transition | Authorized actor | Server-side guard |
@@ -718,6 +750,8 @@ This is a proposed workflow. If the system imports finalized payroll from anothe
 | Task assignment (*v1.2*) | Under review → completed/revision required | Creator atau `task.review` | Submission `pending` milik assignment; rating/note sesuai keputusan (§5.14). |
 | Request approval step (*v1.2*) | Pending → approved/rejected/needs revision | Approver step aktif | Step berurutan; step sebelumnya `approved`/`skipped` (§5.15). |
 | Payroll period (*v1.2*) | Approved → published | Payroll approver | Semua statement `reviewed`; idempotent (§5.16). |
+| Salary statement (*v1.3*) | Published → superseded | Payroll approver | Statement `published`; versi baru `draft` dibuat dalam transaksi yang sama; `version + 1`. |
+| Salary statement (*v1.3*) | Reviewed → published (per slip) | Payroll approver | Statement `reviewed`; hanya satu slip hidup per employee+periode; audit + notifikasi `gaji`. |
 | Device (*v1.2*) | Active → revoked | HR `device.manage` / pemilik (logout-all) | Token perangkat dicabut; audit `device.revoked`. |
 
 ### 5.6 Invitation State — *baru di v1.1*
@@ -2060,9 +2094,13 @@ The exact domain must be chosen by the project team. Flutter and any HR dashboar
 
 ### 7.1 Candidate Endpoint Catalog
 
-> The table below is a candidate catalog, not the final contract. Implemented
-> auth endpoints are pinned in `docs/openapi/auth.yaml`: `/api/v1/register`,
-> `/api/v1/login`, `/api/v1/me`, and `/api/v1/logout`.
+> Tabel di bawah adalah katalog kandidat, bukan kontrak final. Kontrak yang
+> **sudah diimplementasikan** dipin di `docs/openapi/app.yaml` (auth, profil,
+> presensi, tugas, cuti/izin/lembur, notifikasi, payroll, PDF). `auth.yaml`
+> dipertahankan sebagai subset kontrak auth untuk alat yang hanya butuh
+> health/login/me/logout. Registrasi publik `/api/v1/register` tidak ada;
+> onboarding karyawan memakai undangan HR (`POST /api/v1/hr/employees` →
+> `POST /api/v1/invitations/{token}/accept`).
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -3051,6 +3089,18 @@ Use stakeholder-approved targets rather than unvalidated claims. Candidate relea
 - Deploy behind HTTPS and restrict internal service exposure.
 - Pilot with a limited employee group, collect measured results, and resolve issues before wider rollout.
 
+**Status implementasi per 2026-12-03:**
+
+| Phase arsitektur | Status | Catatan |
+|---|---|---|
+| Phase 1 — Architecture & Contracts | ✅ | Modular monolith + `docs/openapi/app.yaml`; kontrak terus diperbarui per slice. |
+| Phase 2 — Core Identity & Attendance | ✅ | Presensi online/offline, koreksi, geofence, enrollment (status `pending` sampai model wajah tersedia). |
+| Phase 3 — Offline Synchronization | ✅ | Outbox Flutter, batch idempotent, retry berbatas; uji perangkat fisik sudah dilakukan. |
+| Phase 4 — Face Verification | ⏳ | Adapter/model liveness belum dipilih; verifikasi wajah belum production-authoritative. |
+| Phase 5 — Tasks & Administrative Requests | ✅ | Tugas, cuti/izin/lembur, notifikasi in-app; lampiran pengajuan dan push FCM belum. |
+| Phase 6 — Salary Transparency & HR Reporting | ◐ | Slip gaji, potongan keterlambatan, PDF, dan supersede selesai; potongan absen di PR #46; dashboard/laporan HR = Phase 8. |
+| Phase 7 — Hardening & Production | ⏳ | Menjadi Phase 9 di roadmap; belum ada uji beban/restore/DPIA produksi. |
+
 ---
 
 ## 15. Decisions Required Before Implementation Is Frozen
@@ -3117,6 +3167,17 @@ Item lama di daftar §15 yang **belum** ditutup v1.1 tetap terbuka: HR client pl
 | Lampiran per domain di private storage (metadata saja di DB, signed URL); notifikasi in-app di tabel `notifications` ber-PK `bigint` | `docs/adr/0014-private-attachments-and-notifications.md` |
 | Approval pengajuan dua langkah disimpan per step di `request_approvals` | §5.15 (tanpa ADR terpisah — mengikuti UI) |
 | Status harian presensi diturunkan, tidak disimpan | §6.4.1 `attendance_records` |
+
+### 15.3.1 Keputusan v1.3 — implementasi Phase 5–7
+
+| Keputusan | Rujukan |
+|---|---|
+| Auth memakai Sanctum personal access token dengan masa berlaku 7 hari dan ability `*`; token disimpan di secure storage klien | `docs/adr/0015-sanctum-token-auth.md` |
+| Tautan undangan mengikuti host klien dengan fallback IPv4 LAN; deep link `hadirmetrik://invitations` | `docs/adr/0016-invitation-link-host-and-deep-link.md` |
+| Konektivitas development memakai `adb reverse`/alamat LAN, cleartext hanya di build debug | `docs/adr/0017-development-network-connectivity.md` |
+| Potongan keterlambatan Rp 25.000/hari (grace 5 menit) dan absen proporsional gaji pokok ÷ hari kerja; cuti/izin `approved` dikecualikan | `docs/adr/0018-automatic-attendance-deductions.md` |
+| Slip `published` diganti lewat versi baru (`superseded` → `draft` → publish per slip), bukan edit in-place | ADR 0012 + §4.13 |
+| PDF slip dirender on-demand dan diakses lewat signed URL 10 menit; tidak disimpan | §4.13, `docs/openapi/app.yaml` |
 
 ### 15.4 Open Questions Baru (v1.2) — *baru di v1.2*
 
@@ -3252,5 +3313,44 @@ Yang **tidak** berubah: §6.1.1, spesifikasi tabel v1.1 di §6.4 (users, employe
 
 ### 18.3 Follow-up kontrak
 
-- Tambah `docs/openapi/attendance.yaml`, `tasks.yaml`, `requests.yaml`, `payroll.yaml` saat M3–M7 dimulai, mengikuti §7.1 v1.2 dan error code §7.7.
-- Frontend Flutter: ganti data seed (`lib/data.dart`) dengan repository yang membaca endpoint v1.2; outbox lokal memakai `event_id` + `client_batch_id`.
+- ~~Tambah `docs/openapi/attendance.yaml`, `tasks.yaml`, `requests.yaml`, `payroll.yaml`~~ → **diputuskan satu kontrak gabungan** di `docs/openapi/app.yaml` agar envelope, auth, dan error code konsisten. File terpisah hanya jika ada kebutuhan tooling.
+- Frontend Flutter: data seed sudah diganti repository API untuk M1–M7 (profil, presensi, tugas, cuti/izin/lembur, notifikasi, slip gaji + PDF). Yang tersisa adalah dashboard HR (Phase 8).
+
+---
+
+## 19. Ringkasan Perubahan v1.3.0 — Rekonsiliasi Implementasi
+
+Dokumen ini tidak mengubah desain domain v1.2; revisi 1.3.0 menyelaraskan
+bagian implementasi dengan kode yang sudah ada di `main` dan PR payroll yang
+sedang ditinjau per 2026-12-03.
+
+### 19.1 Ringkasan perubahan
+
+| Section | Perubahan |
+|---|---|
+| Header | Versi → 1.3.0; catatan revisi 1.3.0 |
+| §3.3 | Daftar modul aktual + status: `Identity`, `Employees`, `Attendance`, `Leave`, `Tasks`, `Payroll`, `Notification`, `Audit`; `FaceVerification`/`Sync`/`Reports` masih target |
+| §4.13 | Detail potongan keterlambatan, potongan absen, supersede, PDF signed URL, dan notifikasi |
+| §5.4–5.5 | Catatan versi slip dan guard transisi `published → superseded`, `reviewed → published` per slip |
+| §7.1 | Kontrak terimplementasi dipin di `app.yaml`; registrasi publik diganti undangan |
+| §14 | Tabel status implementasi terhadap fase arsitektur |
+| §18.3 | Follow-up kontrak disatukan ke `app.yaml` |
+| ADR | ADR 0004 diperbaiki menjadi ADR nyata; ADR 0018 potongan otomatis ditambahkan |
+
+### 19.2 Acceptance checklist
+
+- [x] Nama modul di dokumen sama dengan direktori `app/Modules` dan statusnya jujur.
+- [x] Aturan potongan keterlambatan/absen terdokumentasi beserta kontrak lintas modul (ADR 0018).
+- [x] Alur supersede dan PDF sesuai endpoint yang ada di `docs/openapi/app.yaml`.
+- [x] Katalog endpoint tidak lagi mengklaim `/register` atau file YAML terpisah sebagai kontrak aktif.
+- [x] Phase 4 tetap ditandai belum produksi (model/liveness belum ada).
+- [ ] Hari libur nasional/cuti bersama dan potongan absen terkait belum dihitung.
+- [ ] Dashboard/laporan HR (Phase 8) dan hardening produksi (Phase 9) belum dikerjakan.
+
+### 19.3 Gap yang disengaja
+
+- Face verification masih `pending`; belum ada inferensi/liveness nyata.
+- Lampiran pengajuan cuti/izin dan push notification FCM belum ada.
+- Notifikasi event tugas belum dibuat (modul inbox sudah ada).
+- Payroll belum memakai kalender hari libur; aturan potongan memakai hari kerja mingguan.
+- Dashboard HR dan production readiness menjadi fase berikutnya di `docs/roadmap.md`.
