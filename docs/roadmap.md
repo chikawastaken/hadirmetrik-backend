@@ -507,12 +507,14 @@ Nilai bersumber dari data payroll yang disetujui; komponen dihitung/disimpan den
 ## 11. Phase 8 — M8: Dashboard dan Monitoring HR
 
 ### Pekerjaan
-- [ ] Ringkasan jumlah hadir, terlambat, dan belum check-out.
-- [ ] Tren kehadiran dan antrean koreksi/approval.
+- [x] Ringkasan jumlah hadir, terlambat, dan belum check-out (`GET /hr/dashboard/summary`).
+- [x] Tren kehadiran dan antrean koreksi/approval (`GET /hr/dashboard/attendance-trend`, `GET /hr/dashboard/approval-queue`).
 - [ ] Lokasi presensi sesuai kebijakan privasi dan otorisasi.
-- [ ] Filter tanggal, divisi, lokasi, serta status.
+- [x] Filter tanggal dan divisi (filter lokasi serta status belum masuk slice ini).
 - [ ] Export laporan bila dibutuhkan.
 - [ ] Dashboard dapat berupa web client terpisah; tetap memakai API Laravel yang sama.
+
+**Slice backend + Flutter (2026-12-05):** modul `Reports` menyediakan tiga endpoint dashboard HR di atas kontrak `Employees`, `Attendance`, `Leave`, dan `Tasks` tanpa migrasi baru. Cakupan sengaja dibatasi: belum ada export, live/geofence, matriks per divisi, distribusi jam kerja, atau feed aktivitas. Lihat `docs/superpowers/specs/2026-12-05-phase-8-hr-dashboard-design.md`.
 
 ### Definition of Done
 Metrik dapat ditelusuri ke catatan sumber; query/report dibatasi oleh scope HR; fitur lokasi tidak mengumpulkan atau menampilkan data melebihi kebijakan yang disetujui.

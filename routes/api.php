@@ -13,4 +13,5 @@ Route::prefix('v1')
         require __DIR__.'/api/v1/webhooks.php';
         require __DIR__.'/api/v1/notifications.php';
         require __DIR__.'/api/v1/payroll.php';
+        require __DIR__.'/api/v1/reports.php';
     });

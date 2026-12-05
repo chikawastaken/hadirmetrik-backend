@@ -2186,6 +2186,25 @@ Perubahan terhadap katalog lama (v1.2):
 - `/hr/salary-statements/import` tetap opsional dan di luar cakupan v1.2.
 - `GET /me` (v1.1) dan `GET /bootstrap` menjadi referensi klien: `must_change_password`, `face_enrollment_status`, `device_binding` (`required`, `trusted`), dan `policy_versions` (`attendance`, `offline`, `payroll`) beserta setting yang dibutuhkan UI (radius lokasi, kuota cuti, batas izin, toleransi telat).
 
+#### Endpoint baru v1.3 — Dashboard HR — *baru di v1.3*
+
+Modul `Reports` adalah modul read-only yang menyusun data dari kontrak modul lain (`Employees`, `Attendance`, `Leave`, `Tasks`); modul ini tidak menulis tabel baru dan tidak menambah migrasi. Semua path memakai prefix `/api/v1`, middleware `auth:sanctum`, `password.changed`, dan `hr.role`.
+
+| Method | Endpoint | Aktor | Purpose |
+|---|---|---|---|
+| `GET` | `/hr/dashboard/summary` | HR | Snapshot satu tanggal: `total_employees`, `present`, `late`, `absent`, `on_leave`, `not_checked_out` |
+| `GET` | `/hr/dashboard/attendance-trend?from=&to=` | HR | Satu titik per hari kalender, maksimal 31 hari inklusif |
+| `GET` | `/hr/dashboard/approval-queue` | HR | Total + daftar (maks. 20 per bagian) koreksi presensi, cuti/izin, dan submission tugas yang menunggu keputusan |
+
+- `date` (summary) dan `from`/`to` (trend) memakai format `Y-m-d`; bila tidak dikirim, tanggal default dihitung pada `config('hadirmetrik.reporting.timezone', 'Asia/Jakarta')`.
+- `division_id` memfilter scope ke employee aktif pada divisi tersebut. Tanpa filter, scope adalah seluruh employee aktif.
+- `present` mencakup record `pending_sync`, `synced`, dan `pending_review` yang memiliki `clock_in`; hanya `rejected` yang dikecualikan. `late` dan `not_checked_out` adalah subset `present` dan tidak ditambahkan ke total besar.
+- `late` dihitung terhadap waktu mulai shift + `config('hadirmetrik.payroll.late_grace_minutes')` pada timezone shift. Employee tanpa assignment shift tidak pernah dihitung `late` maupun `absent`.
+- `absent` hanya untuk hari kerja (`config('hadirmetrik.payroll.working_days')`), setelah `employment_start`, memiliki shift, tanpa clock-in, dan tanpa cuti/izin `approved`.
+- Antrean approval hanya memuat employee aktif pada scope, mengecualikan `lembur`, dan `totals` menghitung seluruh item sementara daftar dipotong 20 per bagian.
+
+Detail kontrak ada di `docs/openapi/app.yaml` dan `docs/superpowers/specs/2026-12-05-phase-8-hr-dashboard-design.md`.
+
 ### 7.2 Example: Check-in Request
 
 ```http
