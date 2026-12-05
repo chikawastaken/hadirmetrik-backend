@@ -1,10 +1,16 @@
 # HadirMetrik — Milestone & Implementation Roadmap
 
-**Versi:** 1.6
-**Terakhir diperbarui:** 2026-11-30
-**Status:** Phase 1–3 MVP, Phase 4 backend + offline sync, Phase 5 backend, Phase 6 backend + Flutter, dan Phase 7 backend selesai; M1 Flutter, konektivitas jaringan lokal, dan deep link undangan selesai; layar slip gaji Flutter menjadi slice berikutnya
-**Prioritas saat ini:** Integrasi Flutter Phase 7 (transparansi gaji) dan Phase 8 (dashboard HR). Backend payroll, notifikasi in-app, dan slice M3 koreksi presensi sudah di `main`.
+**Versi:** 1.7
+**Terakhir diperbarui:** 2026-12-02
+**Status:** Phase 1–3 MVP, Phase 4 backend + offline sync, Phase 5 backend, Phase 6 backend + Flutter, dan Phase 7 backend + Flutter selesai; M1 Flutter, konektivitas jaringan lokal, dan deep link undangan selesai; Phase 8 menjadi slice berikutnya
+**Prioritas saat ini:** Phase 8 (dashboard HR). Backend payroll, PDF slip, supersede, potongan keterlambatan/absen, notifikasi in-app, layar slip Flutter, dan tombol unduh PDF sudah di `main`.
 **Arsitektur:** Flutter mobile + Laravel modular monolith + PostgreSQL; face-recognition service terpisah hanya jika diperlukan.
+
+### Status terbaru — 2026-12-02
+
+- **Payroll Phase 7 lengkap:** potongan keterlambatan (Rp 25.000/hari), potongan absen proporsional gaji pokok per hari kerja tanpa clock-in (cuti/izin `approved` dikecualikan), PDF slip bertanda tangan, dan supersede versi slip.
+- **Flutter:** layar slip gaji membaca API dan tombol **Unduh PDF** meminta signed URL lalu membukanya di aplikasi eksternal.
+- **Batas yang disengaja:** aturan hari libur nasional/cuti bersama belum masuk perhitungan absen; potongan absen memakai konfigurasi hari kerja Senin–Jumat.
 
 ### Status terbaru — 2026-11-30
 
@@ -476,10 +482,11 @@ Slice backend pertama selesai:
 
 Batas slice ini (jangan diklaim selesai):
 
-- Potongan keterlambatan otomatis sudah dihitung saat generate: Rp 25.000 per hari terlambat lebih dari 5 menit dari jam mulai shift, horizontal dari `clock_records` + shift assignment. Potongan absen belum ada.
+- Potongan keterlambatan otomatis sudah dihitung saat generate: Rp 25.000 per hari terlambat lebih dari 5 menit dari jam mulai shift, horizontal dari `clock_records` + shift assignment.
+- Potongan absen otomatis dihitung proporsional: `gaji pokok ÷ jumlah hari kerja periode` per hari kerja (Senin–Jumat) tanpa clock-in, dengan pengecualian cuti/izin `approved`, hari sebelum tanggal masuk, dan tanggal tanpa shift assignment.
 - PDF slip tersedia lewat URL bertanda tangan berumur 10 menit (`GET /salary-statements/{id}/pdf` → `GET /salary-statements/{id}/pdf/download`).
 - Endpoint supersede tersedia: slip lama menjadi `superseded`, versi baru dibuat `draft`, lalu ditinjau dan dipublikasikan per slip (`POST /hr/salary-statements/{id}/supersede`, `POST /hr/salary-statements/{id}/publish`).
-- Layar slip gaji Flutter dan tombol unduh PDF belum terhubung pada repo Flutter.
+- Tombol unduh PDF terhubung di Flutter lewat signed URL berumur 10 menit; PDF dibuka di aplikasi eksternal.
 
 ### Keputusan wajib lebih dulu
 Tetapkan apakah HadirMetrik hanya menampilkan slip gaji final dari HR/payroll atau juga menghitung payroll. Rekomendasi baseline: mulai dari **menampilkan data gaji final yang sudah divalidasi**, bukan membangun mesin payroll penuh sebelum aturan penggajian jelas.
@@ -489,7 +496,7 @@ Tetapkan apakah HadirMetrik hanya menampilkan slip gaji final dari HR/payroll at
 - [x] Rincian gaji pokok, tunjangan, lembur, potongan, dan gaji bersih.
 - [x] Potongan keterlambatan otomatis dan PDF slip bertanda tangan.
 - [x] Import/input data dan publikasi oleh role payroll yang berwenang.
-- [ ] Riwayat periode dan tampilan/download slip di Flutter (backend dan PDF sudah siap).
+- [x] Riwayat periode dan tampilan/download slip di Flutter.
 - [x] Uji authorization agar karyawan hanya dapat melihat gajinya sendiri.
 
 ### Definition of Done
@@ -500,12 +507,14 @@ Nilai bersumber dari data payroll yang disetujui; komponen dihitung/disimpan den
 ## 11. Phase 8 — M8: Dashboard dan Monitoring HR
 
 ### Pekerjaan
-- [ ] Ringkasan jumlah hadir, terlambat, dan belum check-out.
-- [ ] Tren kehadiran dan antrean koreksi/approval.
+- [x] Ringkasan jumlah hadir, terlambat, dan belum check-out (`GET /hr/dashboard/summary`).
+- [x] Tren kehadiran dan antrean koreksi/approval (`GET /hr/dashboard/attendance-trend`, `GET /hr/dashboard/approval-queue`).
 - [ ] Lokasi presensi sesuai kebijakan privasi dan otorisasi.
-- [ ] Filter tanggal, divisi, lokasi, serta status.
+- [x] Filter tanggal dan divisi (filter lokasi serta status belum masuk slice ini).
 - [ ] Export laporan bila dibutuhkan.
 - [ ] Dashboard dapat berupa web client terpisah; tetap memakai API Laravel yang sama.
+
+**Slice backend + Flutter (2026-12-05):** modul `Reports` menyediakan tiga endpoint dashboard HR di atas kontrak `Employees`, `Attendance`, `Leave`, dan `Tasks` tanpa migrasi baru. Cakupan sengaja dibatasi: belum ada export, live/geofence, matriks per divisi, distribusi jam kerja, atau feed aktivitas. Lihat `docs/superpowers/specs/2026-12-05-phase-8-hr-dashboard-design.md`.
 
 ### Definition of Done
 Metrik dapat ditelusuri ke catatan sumber; query/report dibatasi oleh scope HR; fitur lokasi tidak mengumpulkan atau menampilkan data melebihi kebijakan yang disetujui.

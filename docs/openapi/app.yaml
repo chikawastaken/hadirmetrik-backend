@@ -1352,6 +1352,80 @@ paths:
         '404': {$ref: '#/components/responses/Unauthorized'}
         '409': {$ref: '#/components/responses/Unauthorized'}
 
+  /api/v1/hr/dashboard/summary:
+    get:
+      summary: Ringkasan dashboard HR untuk satu tanggal
+      tags: [Reports]
+      operationId: getHrDashboardSummary
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: Tanggal `Y-m-d`. Default mengikuti timezone `reporting.timezone` (Asia/Jakarta).
+          schema: {type: string, format: date}
+        - name: division_id
+          in: query
+          required: false
+          schema: {type: integer}
+      responses:
+        '200':
+          description: Ringkasan kehadiran
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HrDashboardSummaryResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/Unauthorized'}
+  /api/v1/hr/dashboard/attendance-trend:
+    get:
+      summary: Tren kehadiran harian (maksimal 31 hari)
+      tags: [Reports]
+      operationId: getHrAttendanceTrend
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: from
+          in: query
+          required: false
+          schema: {type: string, format: date}
+        - name: to
+          in: query
+          required: false
+          schema: {type: string, format: date}
+        - name: division_id
+          in: query
+          required: false
+          schema: {type: integer}
+      responses:
+        '200':
+          description: Satu titik per hari kalender
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HrAttendanceTrendResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/Unauthorized'}
+  /api/v1/hr/dashboard/approval-queue:
+    get:
+      summary: Antrean persetujuan HR (koreksi, cuti/izin, submission tugas)
+      tags: [Reports]
+      operationId: getHrApprovalQueue
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: division_id
+          in: query
+          required: false
+          schema: {type: integer}
+      responses:
+        '200':
+          description: Total dan daftar item yang menunggu keputusan (maks. 20 per bagian)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HrApprovalQueueResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/Unauthorized'}
+
 components:
   securitySchemes:
     bearerAuth:
@@ -2366,8 +2440,9 @@ components:
         net_salary: {type: string, description: Nominal 2 angka sebagai string.}
         flags:
           type: array
-          items: {type: string}
-          example: [manual_adjustment]
+          description: Penanda hasil generate. `late_deduction` dan `absence_deduction` menandai potongan otomatis dari presensi; `negative_net_salary` menandai gaji bersih di bawah nol.
+          items: {type: string, enum: [manual_adjustment, late_deduction, absence_deduction, negative_net_salary, overtime_over_20h]}
+          example: [late_deduction, absence_deduction]
         reviewed_at: {type: [string, "null"], format: date-time}
         published_at: {type: [string, "null"], format: date-time}
     SalaryStatementDetail:
@@ -2462,3 +2537,108 @@ components:
           type: string
           minLength: 3
           description: Wajib; menjelaskan asal penyesuaian (misalnya "2 × Rp 25.000").
+    HrDashboardSummaryResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success: {type: boolean, example: true}
+        message: {type: [string, "null"]}
+        data:
+          type: object
+          required: [date, total_employees, present, late, absent, on_leave, not_checked_out]
+          properties:
+            date: {type: string, format: date, example: '2026-12-05'}
+            division_id: {type: [integer, "null"]}
+            total_employees: {type: integer}
+            present: {type: integer, description: 'Termasuk pending_sync; late dan not_checked_out adalah subset.'}
+            late: {type: integer}
+            absent: {type: integer}
+            on_leave: {type: integer}
+            not_checked_out: {type: integer}
+    HrAttendanceTrendPoint:
+      type: object
+      required: [date, present, late, absent, on_leave, not_checked_out]
+      properties:
+        date: {type: string, format: date}
+        present: {type: integer}
+        late: {type: integer}
+        absent: {type: integer}
+        on_leave: {type: integer}
+        not_checked_out: {type: integer}
+    HrAttendanceTrendResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success: {type: boolean, example: true}
+        message: {type: [string, "null"]}
+        data:
+          type: object
+          required: [from, to, days]
+          properties:
+            from: {type: string, format: date}
+            to: {type: string, format: date}
+            division_id: {type: [integer, "null"]}
+            days:
+              type: array
+              description: Satu titik per hari kalender; akhir pekan tetap muncul dengan absent 0.
+              items: {$ref: '#/components/schemas/HrAttendanceTrendPoint'}
+    HrApprovalQueueCorrection:
+      type: object
+      properties:
+        id: {type: integer}
+        employee_id: {type: integer}
+        employee_name: {type: string}
+        date: {type: string, format: date}
+        clock_in: {type: [string, "null"], format: date-time}
+        reason: {type: [string, "null"]}
+    HrApprovalQueueLeave:
+      type: object
+      properties:
+        id: {type: integer}
+        employee_id: {type: integer}
+        employee_name: {type: string}
+        request_type: {type: string, enum: [cuti, izin]}
+        category: {type: [string, "null"]}
+        start_date: {type: string, format: date}
+        end_date: {type: string, format: date}
+        submitted_at: {type: [string, "null"], format: date-time}
+    HrApprovalQueueTaskSubmission:
+      type: object
+      properties:
+        id: {type: integer}
+        employee_id: {type: integer}
+        employee_name: {type: string}
+        task_id: {type: integer}
+        task_title: {type: string}
+        submitted_at: {type: [string, "null"], format: date-time}
+    HrApprovalQueueResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success: {type: boolean, example: true}
+        message: {type: [string, "null"]}
+        data:
+          type: object
+          required: [totals, attendance_corrections, leave_requests, task_submissions]
+          properties:
+            division_id: {type: [integer, "null"]}
+            totals:
+              type: object
+              required: [attendance_corrections, leave_requests, task_submissions, all]
+              properties:
+                attendance_corrections: {type: integer}
+                leave_requests: {type: integer}
+                task_submissions: {type: integer}
+                all: {type: integer}
+            attendance_corrections:
+              type: array
+              maxItems: 20
+              items: {$ref: '#/components/schemas/HrApprovalQueueCorrection'}
+            leave_requests:
+              type: array
+              maxItems: 20
+              items: {$ref: '#/components/schemas/HrApprovalQueueLeave'}
+            task_submissions:
+              type: array
+              maxItems: 20
+              items: {$ref: '#/components/schemas/HrApprovalQueueTaskSubmission'}

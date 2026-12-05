@@ -88,6 +88,7 @@ final class EloquentEmployeeDirectory implements EmployeeDirectory
             $employee->face_registered_at?->toIso8601String(),
             $employee->manager?->user_id,
             $employee->user_id,
+            $employee->employment_start?->toDateString(),
         );
     }
 }

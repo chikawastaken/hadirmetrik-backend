@@ -33,8 +33,8 @@ class PayrollLateDeductionTest extends TestCase
     {
         return PayrollPeriod::create(array_merge([
             'period' => '2026-10',
-            'starts_on' => '2026-10-01',
-            'ends_on' => '2026-10-31',
+            'starts_on' => '2026-10-05',
+            'ends_on' => '2026-10-09',
             'pay_date' => '2026-10-25',
             'status' => 'draft',
         ], $overrides));
@@ -73,8 +73,11 @@ class PayrollLateDeductionTest extends TestCase
         $employee = $this->makeEmployeeRecord(['user_id' => $this->makeEmployeeUser()->id]);
         $this->makeCompensation($employee);
         $this->assignShift($employee);
-        $this->clockIn($employee, '2026-10-06', '08:06:00');
-        $this->clockIn($employee, '2026-10-07', '08:20:00');
+        $this->clockIn($employee, '2026-10-05', '08:00:00');
+        $this->clockIn($employee, '2026-10-06', '08:00:00');
+        $this->clockIn($employee, '2026-10-07', '08:00:00');
+        $this->clockIn($employee, '2026-10-08', '08:06:00');
+        $this->clockIn($employee, '2026-10-09', '08:20:00');
         $period = $this->makePeriod();
 
         $this->postJson("/api/v1/hr/payroll-periods/{$period->id}/generate")
@@ -104,7 +107,11 @@ class PayrollLateDeductionTest extends TestCase
         $employee = $this->makeEmployeeRecord(['user_id' => $this->makeEmployeeUser()->id]);
         $this->makeCompensation($employee);
         $this->assignShift($employee);
-        $this->clockIn($employee, '2026-10-06', '08:05:00');
+        $this->clockIn($employee, '2026-10-05', '08:05:00');
+        $this->clockIn($employee, '2026-10-06', '08:00:00');
+        $this->clockIn($employee, '2026-10-07', '08:00:00');
+        $this->clockIn($employee, '2026-10-08', '08:00:00');
+        $this->clockIn($employee, '2026-10-09', '08:00:00');
         $period = $this->makePeriod();
 
         $this->postJson("/api/v1/hr/payroll-periods/{$period->id}/generate")->assertOk();
