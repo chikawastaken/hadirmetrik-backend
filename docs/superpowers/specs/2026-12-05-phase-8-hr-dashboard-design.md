@@ -377,7 +377,7 @@ Keep the existing screen skeleton and widgets. Replace the mock data source:
 
 | Existing element | Change |
 |------------------|--------|
-| `PageHeader('Dashboard', …)` | Keep. Subtitle uses the selected date and a generic greeting (no hard-coded "Sari"). |
+| `PageHeader('Dashboard', …)` | Keep. Subtitle uses the selected date and a generic greeting (no hard-coded "Sari"). Keep only the filter action; remove the mock notification-bell action and its `activitySheet`/`_activity` data from this slice. |
 | `Segmented(['Hari Ini','Minggu Ini','Bulan Ini'])` | Keep. Maps to date ranges: today, Monday→today, first-of-month→today. The stat cards are a snapshot of the **range end**; the trend covers the whole range. For a custom range the stat cards show the last day of that range. |
 | Division filter pill + filter sheet | Keep. Division options come from `GET /hr/employees/create-options`; store `division_id`, not a name index. Keep the custom `DateTimeRange` picker. Remove the work-location control from this slice because the backend has no location filter yet. |
 | Stat grid (Hadir/Terlambat/Absen/Izin-Cuti) | Keep the 2×2 `AppCard` grid. Values come from `DashboardSummary`. Hadir subtitle shows `late` late and `not_checked_out` not checked out. Absen/Izin subtitles show percentages of `total_employees` when it is non-zero. |
