@@ -7,4 +7,5 @@ Route::middleware(['auth:sanctum', 'password.changed', 'hr.role'])
     ->prefix('hr/dashboard')
     ->group(function (): void {
         Route::get('summary', [HrDashboardController::class, 'summary']);
+        Route::get('attendance-trend', [HrDashboardController::class, 'attendanceTrend']);
     });
