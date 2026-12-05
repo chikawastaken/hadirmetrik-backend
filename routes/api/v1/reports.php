@@ -1,0 +1,10 @@
+<?php
+
+use App\Modules\Reports\Http\Controllers\HrDashboardController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth:sanctum', 'password.changed', 'hr.role'])
+    ->prefix('hr/dashboard')
+    ->group(function (): void {
+        Route::get('summary', [HrDashboardController::class, 'summary']);
+    });

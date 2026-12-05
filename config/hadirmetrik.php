@@ -8,6 +8,10 @@ return [
         'max_special_days' => (int) env('LEAVE_MAX_SPECIAL_DAYS', 3),
     ],
 
+    'reporting' => [
+        'timezone' => env('REPORTING_TIMEZONE', 'Asia/Jakarta'),
+    ],
+
     'payroll' => [
         // Organisation defaults from docs/architecture.md §6.4 and §18.
         'pay_date_day' => (int) env('PAYROLL_PAY_DATE_DAY', 25),
